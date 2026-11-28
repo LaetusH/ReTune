@@ -1,0 +1,95 @@
+import { sql } from 'drizzle-orm'
+import {
+  char,
+  datetime,
+  index,
+  int,
+  mysqlEnum,
+  mysqlTable,
+  primaryKey,
+  uniqueIndex,
+  varchar,
+} from 'drizzle-orm/mysql-core'
+import { ulid } from 'ulid'
+import { FEEDBACK_TYPES, LECTURE_STATUSES, ROLES } from '../../shared/types/domain'
+
+const id = () => varchar('id', { length: 26 }).primaryKey().$defaultFn(() => ulid())
+const ref = (name: string) => varchar(name, { length: 26 })
+const timestamp = (name: string) => datetime(name, { mode: 'date', fsp: 3 })
+const createdAt = () => timestamp('created_at').notNull().default(sql`CURRENT_TIMESTAMP(3)`)
+
+export const users = mysqlTable('users', {
+  id: id(),
+  // utf8mb4 with the default case-insensitive collation: the unique index is case-insensitive.
+  name: varchar('name', { length: 32 }).notNull(),
+  role: mysqlEnum('role', ROLES).notNull(),
+  pinHash: varchar('pin_hash', { length: 255 }),
+  createdAt: createdAt(),
+}, t => [
+  uniqueIndex('users_name_unique').on(t.name),
+])
+
+export const courses = mysqlTable('courses', {
+  id: id(),
+  title: varchar('title', { length: 120 }).notNull(),
+  joinCode: char('join_code', { length: 6 }).notNull(),
+  ownerId: ref('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: createdAt(),
+}, t => [
+  uniqueIndex('courses_join_code_unique').on(t.joinCode),
+  index('courses_owner_idx').on(t.ownerId),
+])
+
+export const enrollments = mysqlTable('enrollments', {
+  courseId: ref('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
+  userId: ref('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: createdAt(),
+}, t => [
+  primaryKey({ columns: [t.courseId, t.userId] }),
+  index('enrollments_user_idx').on(t.userId),
+])
+
+export const decks = mysqlTable('decks', {
+  id: id(),
+  courseId: ref('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
+  title: varchar('title', { length: 160 }).notNull(),
+  fileKey: varchar('file_key', { length: 255 }).notNull(),
+  pageCount: int('page_count').notNull(),
+  sizeBytes: int('size_bytes').notNull(),
+  createdAt: createdAt(),
+}, t => [
+  index('decks_course_idx').on(t.courseId),
+])
+
+export const lectures = mysqlTable('lectures', {
+  id: id(),
+  courseId: ref('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
+  title: varchar('title', { length: 160 }),
+  status: mysqlEnum('status', LECTURE_STATUSES).notNull().default('live'),
+  deckId: ref('deck_id').references(() => decks.id, { onDelete: 'set null' }),
+  currentSlide: int('current_slide').notNull().default(0),
+  startedAt: timestamp('started_at').notNull().default(sql`CURRENT_TIMESTAMP(3)`),
+  endedAt: timestamp('ended_at'),
+  createdAt: createdAt(),
+}, t => [
+  index('lectures_course_status_idx').on(t.courseId, t.status),
+])
+
+export const feedbackEvents = mysqlTable('feedback_events', {
+  id: id(),
+  lectureId: ref('lecture_id').notNull().references(() => lectures.id, { onDelete: 'cascade' }),
+  userId: ref('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  type: mysqlEnum('type', FEEDBACK_TYPES).notNull(),
+  slideIndex: int('slide_index'),
+  text: varchar('text', { length: 500 }),
+  answeredAt: timestamp('answered_at'),
+  createdAt: createdAt(),
+}, t => [
+  index('feedback_lecture_created_idx').on(t.lectureId, t.createdAt),
+])
+
+export type UserRow = typeof users.$inferSelect
+export type CourseRow = typeof courses.$inferSelect
+export type DeckRow = typeof decks.$inferSelect
+export type LectureRow = typeof lectures.$inferSelect
+export type FeedbackEventRow = typeof feedbackEvents.$inferSelect

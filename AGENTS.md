@@ -35,3 +35,22 @@ Notes on versions:
 - **Errors**: the server throws `createError({ statusCode, statusMessage, data: { code } })` with a stable `ErrorCode` from `shared/types/errors.ts`; `statusMessage` is developer-facing. The UI translates by code (`errors.<code>`) via `useApiError()`.
 - **MariaDB/Drizzle**: no `.returning()`, no JSON columns, `varchar` with explicit lengths, `datetime(fsp: 3)`. Generated migrations are committed.
 - Do not add dependencies beyond the plan's stack without a reason in the commit message.
+
+## Architecture
+
+### Database
+- Schema: `server/database/schema.ts` (ULID string ids, `datetime(3)` timestamps, snake_case columns). Change it, then `npm run db:generate` and commit the SQL in `server/database/migrations/`.
+- `server/utils/db.ts` exposes `useDb()` (Drizzle over a mysql2 pool) and `schema`.
+- `server/plugins/migrate.ts` applies migrations on startup (retrying the connection for 30 s). Nitro does not await async plugins, so `server/middleware/0.db-ready.ts` makes requests wait for it.
+- Settings come from `server/utils/config.ts`: `runtimeConfig` (`NUXT_DATABASE_URL`, `NUXT_MIGRATIONS_DIR`, `NUXT_UPLOADS_DIR`, `NUXT_MAX_UPLOAD_MB`) with the plain `.env.example` names as fallback.
+
+### Docker
+- `Dockerfile` (multi-stage, non-root, healthcheck on `/api/health`) and `compose.yml` (app + MariaDB). `compose.dev.yml` runs only MariaDB on port 3306 (`--profile tools` adds adminer on 8080).
+
+## Testing
+
+- Vitest projects (`vitest.config.ts`): `unit` (node, `tests/unit`), `nuxt` (nuxt env + happy-dom, `tests/nuxt`), `e2e` (node, `tests/e2e/*.test.ts`).
+- `tests/setup/globalSetup.ts` (e2e only) builds the app **once** into `.nuxt/test/e2e` in a child process and starts the database: `TEST_DATABASE_URL` if set (CI), otherwise a `mariadb:11.8` testcontainer (Docker must run). Migrations are applied and the URL is exported as `DATABASE_URL`.
+  - `E2E_SKIP_BUILD=1 npm run test:e2e` reuses the previous build when iterating on tests only.
+- Each e2e file calls `setupE2e()` (`tests/setup/e2e.ts`), which starts a server from the shared build. Use `resetDb()` from `tests/setup/database.ts` in `beforeEach` for DB-backed tests. In-memory server state (rate limits, cooldowns) is per server process, so use unique names per test.
+- Playwright: `tests/e2e/browser`, its own global setup builds the app, starts the DB and a server on port 3100.

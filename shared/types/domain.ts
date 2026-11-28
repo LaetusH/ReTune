@@ -1,0 +1,80 @@
+export const ROLES = ['lecturer', 'student'] as const
+export type Role = typeof ROLES[number]
+
+export const LECTURE_STATUSES = ['live', 'ended'] as const
+export type LectureStatus = typeof LECTURE_STATUSES[number]
+
+/** The three one-tap signals. `question` carries free text. */
+export const FEEDBACK_SIGNALS = ['too_fast', 'too_slow', 'need_example'] as const
+export type FeedbackSignal = typeof FEEDBACK_SIGNALS[number]
+
+export const FEEDBACK_TYPES = [...FEEDBACK_SIGNALS, 'question'] as const
+export type FeedbackType = typeof FEEDBACK_TYPES[number]
+
+export interface PublicUser {
+  id: string
+  name: string
+  role: Role
+}
+
+export interface Me extends PublicUser {
+  hasPin: boolean
+  /** Server time in ms since epoch, used by clients to compute a clock offset. */
+  serverTime: number
+}
+
+export interface CourseSummary {
+  id: string
+  title: string
+  ownerName: string
+  liveLecture: string | null
+  /** Only present for the owner. */
+  joinCode?: string
+}
+
+export interface DeckInfo {
+  id: string
+  title: string
+  pageCount: number
+  sizeBytes: number
+  createdAt: string
+}
+
+export interface LectureSummary {
+  id: string
+  title: string | null
+  status: LectureStatus
+  startedAt: string
+  endedAt: string | null
+}
+
+export interface CourseDetail extends CourseSummary {
+  isOwner: boolean
+  /** Owner only. */
+  decks?: DeckInfo[]
+  /** Owner only. */
+  lectures?: LectureSummary[]
+  studentCount?: number
+}
+
+export interface LectureState {
+  id: string
+  title: string | null
+  status: LectureStatus
+  currentSlide: number
+  startedAt: string
+  endedAt: string | null
+  course: { id: string, title: string }
+  deck: DeckInfo | null
+  isOwner: boolean
+}
+
+export interface FeedbackEvent {
+  id: string
+  userId: string
+  type: FeedbackType
+  slideIndex: number | null
+  text: string | null
+  answeredAt: string | null
+  createdAt: string
+}

@@ -1,0 +1,27 @@
+# Only the database, for `npm run dev`. Start with: docker compose -f compose.dev.yml up -d
+services:
+  db:
+    image: mariadb:11.8
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: retune
+      MARIADB_USER: retune
+      MARIADB_PASSWORD: retune
+    volumes:
+      - db-dev-data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: [CMD, healthcheck.sh, --connect, --innodb_initialized]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  adminer:
+    image: adminer
+    profiles: [tools]
+    ports:
+      - "8080:8080"
+
+volumes:
+  db-dev-data:

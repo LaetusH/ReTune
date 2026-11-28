@@ -13,10 +13,11 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
 
   runtimeConfig: {
-    databaseUrl: 'mysql://retune:retune@localhost:3306/retune',
-    migrationsDir: './server/database/migrations',
-    uploadsDir: './.data/uploads',
-    maxUploadMb: 50,
+    // Empty defaults: see server/utils/config.ts for the fallbacks.
+    databaseUrl: '',
+    migrationsDir: '',
+    uploadsDir: '',
+    maxUploadMb: '',
     session: {
       // One year, in seconds.
       maxAge: 60 * 60 * 24 * 365,
