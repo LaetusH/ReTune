@@ -21,6 +21,7 @@ export default defineNuxtConfig({
     openrouterApiKey: '',
     openrouterModel: '',
     openrouterBaseUrl: '',
+    wikipediaApiUrl: '',
     session: {
       // One year, in seconds.
       maxAge: 60 * 60 * 24 * 365,

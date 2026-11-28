@@ -5,6 +5,8 @@ import type { FeedbackAggregate } from '#shared/utils/feedbackAggregate'
 defineProps<{
   aggregate: FeedbackAggregate
   questions: FeedbackEvent[]
+  /** "Need an example" requests with an AI example or passed on to the lecturer. */
+  examples?: FeedbackEvent[]
   /** Server-aligned ms. */
   now: number
 }>()
@@ -23,6 +25,11 @@ const { t } = useI18n()
     data-testid="feedback-panel"
   >
     <FeedbackMeter :aggregate="aggregate" />
+    <FeedbackExampleRequests
+      v-if="examples?.length"
+      :examples="examples"
+      @answer="emit('answer', $event)"
+    />
     <FeedbackQuestionList
       class="min-h-0 flex-1 overflow-y-auto"
       :questions="questions"

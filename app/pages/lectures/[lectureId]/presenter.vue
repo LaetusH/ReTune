@@ -197,6 +197,7 @@ async function onEnded() {
             <FeedbackPanel
               :aggregate="feedback.aggregate.value"
               :questions="feedback.questions.value"
+              :examples="feedback.examples.value"
               :now="feedback.now.value"
               @answer="feedback.markAnswered"
               @moderate="feedback.setModeration"
@@ -240,6 +241,7 @@ async function onEnded() {
           <FeedbackPanel
             :aggregate="feedback.aggregate.value"
             :questions="feedback.questions.value"
+            :examples="feedback.examples.value"
             :now="feedback.now.value"
             @answer="feedback.markAnswered"
             @moderate="feedback.setModeration"

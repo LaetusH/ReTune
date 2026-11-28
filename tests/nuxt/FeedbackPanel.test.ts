@@ -18,6 +18,7 @@ function event(partial: Partial<FeedbackEvent>): FeedbackEvent {
     moderation: partial.type === 'question' ? 'useful' : null,
     moderationReason: null,
     moderationSource: partial.type === 'question' ? 'ai' : null,
+    example: null,
     createdAt: new Date(NOW - 1000).toISOString(),
     ...partial,
   }

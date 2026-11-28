@@ -37,6 +37,51 @@ export type QuestionModeration = typeof QUESTION_MODERATIONS[number]
 export const MODERATION_SOURCES = ['ai', 'lecturer', 'fallback'] as const
 export type ModerationSource = typeof MODERATION_SOURCES[number]
 
+/**
+ * "Need an example" requests (need_example signals): `pending` while the server looks for a
+ * source-grounded example, `ready` (an AI-generated example with its source), `escalated` (no
+ * trustworthy example: passed to the lecturer). Null when no example was attempted (per-student limit).
+ */
+export const EXAMPLE_STATUSES = ['pending', 'ready', 'escalated'] as const
+export type ExampleStatus = typeof EXAMPLE_STATUSES[number]
+
+/**
+ * Where an example comes from, in the order the server tries them: the current slide and the slides
+ * around it in the same deck (`current_deck`), other course slides, links on them, Wikipedia.
+ */
+export const EXAMPLE_SOURCE_KINDS = ['current_slide', 'current_deck', 'course_deck', 'link', 'web'] as const
+export type ExampleSourceKind = typeof EXAMPLE_SOURCE_KINDS[number]
+
+export interface ExampleSource {
+  kind: ExampleSourceKind
+  /** Deck title (slides) or page title (links, web). */
+  title: string
+  /** 1-based slide number (slides only). */
+  slide: number | null
+  /** http(s) URL (links, web only). */
+  url: string | null
+}
+
+/**
+ * Why a request went to the lecturer without a real search: `ai_unavailable` (no API key configured),
+ * `ai_failed` (the AI service failed or timed out). Null for "no well-supported example found".
+ */
+export const EXAMPLE_ESCALATION_REASONS = ['ai_unavailable', 'ai_failed'] as const
+export type ExampleEscalationReason = typeof EXAMPLE_ESCALATION_REASONS[number]
+
+export interface FeedbackExample {
+  status: ExampleStatus
+  /** AI-generated, plain text; only when `ready`. */
+  text: string | null
+  /** AI-generated headline: what the example is about (`ready` only, may be null). */
+  title: string | null
+  /** The concept of the slide the example illustrates (`ready` only, may be null). */
+  concept: string | null
+  source: ExampleSource | null
+  /** Only when `escalated` because of the AI itself. */
+  reason: ExampleEscalationReason | null
+}
+
 export interface PublicUser {
   id: string
   name: string
@@ -108,7 +153,15 @@ export interface FeedbackEvent {
   moderation: QuestionModeration | null
   moderationReason: string | null
   moderationSource: ModerationSource | null
+  /** `need_example` only; null for other types (and when no example was attempted). */
+  example: FeedbackExample | null
   createdAt: string
+}
+
+/** Response of `GET /api/lectures/:id/examples/:eventId` (the requesting student only). */
+export interface ExampleState {
+  eventId: string
+  example: FeedbackExample | null
 }
 
 /** Response of `POST /api/lectures/:id/feedback`. */

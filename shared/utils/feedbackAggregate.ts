@@ -16,12 +16,15 @@ export interface FeedbackAggregate {
    * 0 when nobody signalled pace.
    */
   balance: number
-  /** Unanswered questions the lecturer sees by default (not windowed; filtered ones excluded). */
+  /**
+   * Unanswered questions the lecturer sees by default (not windowed; filtered ones excluded), plus
+   * unanswered example requests passed on to the lecturer.
+   */
   openQuestions: number
 }
 
 type AggregatableEvent = Pick<FeedbackEvent, 'userId' | 'type' | 'createdAt' | 'answeredAt'>
-  & Partial<Pick<FeedbackEvent, 'moderation'>>
+  & Partial<Pick<FeedbackEvent, 'moderation' | 'example'>>
 
 /**
  * Aggregates feedback relative to `now` (server-aligned ms). An event counts if
@@ -40,6 +43,7 @@ export function aggregate(
   for (const event of events) {
     if (event.type === 'question' && !event.answeredAt
       && isQuestionVisible({ moderation: event.moderation ?? null, createdAt: event.createdAt }, now)) openQuestions++
+    if (event.type === 'need_example' && event.example?.status === 'escalated' && !event.answeredAt) openQuestions++
     const age = now - Date.parse(event.createdAt)
     if (!(age < windowMs)) continue
     active.add(event.userId)

@@ -1,6 +1,7 @@
 import { spawn, execSync } from 'node:child_process'
 import { startTestDatabase } from '../../setup/database'
 import { startOpenRouterMock } from '../../fixtures/openRouterMock'
+import { startWikipediaMock } from '../../fixtures/wikipediaMock'
 import { rootDir } from '../../setup/paths'
 
 async function waitForServer(url: string, timeoutMs: number) {
@@ -29,6 +30,7 @@ export default async function globalSetup() {
   const db = await startTestDatabase()
   process.env.DATABASE_URL = db.url
   const openRouter = await startOpenRouterMock()
+  const wikipedia = await startWikipediaMock()
 
   const server = spawn(process.execPath, ['.output/server/index.mjs'], {
     cwd: rootDir,
@@ -42,6 +44,7 @@ export default async function globalSetup() {
       // AI features on, answered by the local mock.
       NUXT_OPENROUTER_API_KEY: 'test-key',
       NUXT_OPENROUTER_BASE_URL: openRouter.url,
+      NUXT_WIKIPEDIA_API_URL: wikipedia.apiUrl,
       NUXT_APP_SECRET: process.env.NUXT_APP_SECRET ?? 'playwright-secret-at-least-32-characters-long',
     },
   })
@@ -50,6 +53,7 @@ export default async function globalSetup() {
 
   return async () => {
     server.kill()
+    await wikipedia.stop()
     await openRouter.stop()
     await db.stop()
   }

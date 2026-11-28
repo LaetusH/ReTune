@@ -21,6 +21,8 @@ export default defineEventHandler(async (event): Promise<FeedbackCreated> => {
   const eventId = ulid()
   const isQuestion = input.type === 'question'
   const moderate = isQuestion && aiEnabled()
+  // "Need an example" also starts an example lookup (or goes to the lecturer straight away without AI).
+  const example = input.type === 'need_example' ? initialExampleColumns(user.id, lecture.id) : null
   await db.insert(schema.feedbackEvents).values({
     id: eventId,
     lectureId: lecture.id,
@@ -35,6 +37,7 @@ export default defineEventHandler(async (event): Promise<FeedbackCreated> => {
         ? { moderation: 'pending' as const }
         : { moderation: 'useful' as const, moderationSource: 'fallback' as const }
       : {}),
+    ...example,
     // Same clock as `serverTime` (/api/me), which the 2-minute window is measured against;
     // the DB clock (e.g. a Docker VM) can drift from it.
     createdAt: new Date(),
@@ -47,6 +50,11 @@ export default defineEventHandler(async (event): Promise<FeedbackCreated> => {
   if (moderate) {
     event.waitUntil(moderateQuestion(eventId).catch((error) => {
       console.error(`[moderation] ${(error as Error).message}`)
+    }))
+  }
+  if (example?.exampleStatus === 'pending') {
+    event.waitUntil(resolveExampleRequest(eventId).catch((error) => {
+      console.error(`[examples] ${(error as Error).message}`)
     }))
   }
 

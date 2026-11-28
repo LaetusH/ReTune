@@ -67,7 +67,10 @@ export async function completeJson<S extends z.ZodType>(request: JsonCompletionR
 
 /** Extracts and validates the JSON content of a chat completion response body. */
 export function parseJsonReply<S extends z.ZodType>(body: unknown, schema: S): z.output<S> {
-  const content = (body as { choices?: Array<{ message?: { content?: unknown } }> } | null)?.choices?.[0]?.message?.content
+  const choice = (body as { choices?: Array<{ message?: { content?: unknown }, finish_reason?: unknown }> } | null)?.choices?.[0]
+  // Reasoning models spend hidden tokens from the same `max_tokens` budget; a cut-off reply is not JSON.
+  if (choice?.finish_reason === 'length') throw new AiError('OpenRouter reply was cut off (max_tokens too low)')
+  const content = choice?.message?.content
   if (typeof content !== 'string') throw new AiError('OpenRouter reply has no content')
   // Some models wrap JSON in a Markdown code fence despite the response format.
   const text = content.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')

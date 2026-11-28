@@ -8,6 +8,7 @@ export default defineEventHandler(async (event): Promise<FeedbackList> => {
   const { id } = await getValidatedRouterParams(event, validateWith(idParamsSchema))
   const { lecture } = await requireLectureAccess(event, id, 'owner')
   const { since } = await getValidatedQuery(event, validateWith(feedbackQuerySchema))
+  await escalateStaleExamples(lecture.id)
   const db = useDb()
   const { feedbackEvents, enrollments } = schema
 

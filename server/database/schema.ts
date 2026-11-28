@@ -11,7 +11,7 @@ import {
   varchar,
 } from 'drizzle-orm/mysql-core'
 import { ulid } from 'ulid'
-import { DECK_TOPIC_STATUSES, FEEDBACK_TYPES, LECTURE_STATUSES, MODERATION_SOURCES, QUESTION_MODERATIONS, ROLES } from '../../shared/types/domain'
+import { DECK_TOPIC_STATUSES, EXAMPLE_ESCALATION_REASONS, EXAMPLE_SOURCE_KINDS, EXAMPLE_STATUSES, FEEDBACK_TYPES, LECTURE_STATUSES, MODERATION_SOURCES, QUESTION_MODERATIONS, ROLES } from '../../shared/types/domain'
 
 const id = () => varchar('id', { length: 26 }).primaryKey().$defaultFn(() => ulid())
 const ref = (name: string) => varchar(name, { length: 26 })
@@ -91,6 +91,18 @@ export const feedbackEvents = mysqlTable('feedback_events', {
   moderation: mysqlEnum('moderation', QUESTION_MODERATIONS),
   moderationReason: varchar('moderation_reason', { length: 120 }),
   moderationSource: mysqlEnum('moderation_source', MODERATION_SOURCES),
+  /** need_example only: the AI example (or the escalation to the lecturer), see `server/utils/examples.ts`. */
+  exampleStatus: mysqlEnum('example_status', EXAMPLE_STATUSES),
+  exampleText: varchar('example_text', { length: 1000 }),
+  /** Short AI-written headline of the example and the concept of the slide it illustrates. */
+  exampleTitle: varchar('example_title', { length: 120 }),
+  exampleConcept: varchar('example_concept', { length: 120 }),
+  exampleSourceKind: mysqlEnum('example_source_kind', EXAMPLE_SOURCE_KINDS),
+  exampleSourceTitle: varchar('example_source_title', { length: 300 }),
+  /** 1-based. */
+  exampleSourceSlide: int('example_source_slide'),
+  exampleSourceUrl: varchar('example_source_url', { length: 1000 }),
+  exampleReason: mysqlEnum('example_reason', EXAMPLE_ESCALATION_REASONS),
   createdAt: createdAt(),
 }, t => [
   index('feedback_lecture_created_idx').on(t.lectureId, t.createdAt),

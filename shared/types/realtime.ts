@@ -1,12 +1,12 @@
 import { z } from 'zod'
-import { DECK_TOPIC_STATUSES, FEEDBACK_TYPES, MODERATION_SOURCES, QUESTION_MODERATIONS } from './domain'
+import { DECK_TOPIC_STATUSES, EXAMPLE_ESCALATION_REASONS, EXAMPLE_SOURCE_KINDS, EXAMPLE_STATUSES, FEEDBACK_TYPES, MODERATION_SOURCES, QUESTION_MODERATIONS } from './domain'
 
 /* ---------- Topics ---------- */
 
 export const topics = {
   /** Owner or enrolled. Carries `lecture.started`, `lecture.ended`. */
   course: (courseId: string) => `course:${courseId}` as const,
-  /** Course owner only. Carries `feedback.created`, `question.answered`, `question.moderated`. */
+  /** Course owner only. Carries `feedback.created`, `question.answered`, `question.moderated`, `example.updated`. */
   lectureFeedback: (lectureId: string) => `lecture:${lectureId}:feedback` as const,
   /** Owner and enrolled. Carries `slide.changed`, `deck.changed`, `lecture.ended`. */
   lectureSlides: (lectureId: string) => `lecture:${lectureId}:slides` as const,
@@ -44,6 +44,20 @@ const deckInfoSchema = z.object({
   createdAt: z.string(),
 })
 
+const feedbackExampleSchema = z.object({
+  status: z.enum(EXAMPLE_STATUSES),
+  text: z.string().nullable(),
+  title: z.string().nullable(),
+  concept: z.string().nullable(),
+  source: z.object({
+    kind: z.enum(EXAMPLE_SOURCE_KINDS),
+    title: z.string(),
+    slide: z.number().int().nullable(),
+    url: z.string().nullable(),
+  }).nullable(),
+  reason: z.enum(EXAMPLE_ESCALATION_REASONS).nullable(),
+})
+
 const feedbackEventSchema = z.object({
   id: z.string(),
   userId: z.string(),
@@ -54,6 +68,7 @@ const feedbackEventSchema = z.object({
   moderation: z.enum(QUESTION_MODERATIONS).nullable(),
   moderationReason: z.string().nullable(),
   moderationSource: z.enum(MODERATION_SOURCES).nullable(),
+  example: feedbackExampleSchema.nullable(),
   createdAt: z.string(),
 })
 
@@ -70,6 +85,7 @@ export const realtimeMessageSchema = z.discriminatedUnion('type', [
     moderationReason: z.string().nullable(),
     moderationSource: z.enum(MODERATION_SOURCES),
   }),
+  z.object({ type: z.literal('example.updated'), lectureId: z.string(), eventId: z.string(), example: feedbackExampleSchema }),
   z.object({ type: z.literal('slide.changed'), lectureId: z.string(), index: z.number().int() }),
   z.object({ type: z.literal('deck.changed'), lectureId: z.string(), deck: deckInfoSchema.nullable(), index: z.number().int() }),
 ])
