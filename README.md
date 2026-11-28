@@ -1,0 +1,27 @@
+# ReTune
+
+Live feedback for lectures. Students tell the lecturer "too fast", "too slow", "need an example" or ask a question; the lecturer sees it live next to their slides.
+
+## Quick start (Docker)
+
+```bash
+cp .env.example .env   # set NUXT_APP_SECRET to a random string of at least 32 characters
+docker compose up --build
+```
+
+Open http://localhost:3000.
+
+## Development
+
+Requires Node.js 24 and Docker (for MariaDB and the test database).
+
+```bash
+npm install
+docker compose -f compose.dev.yml up -d     # MariaDB on localhost:3306
+cp .env.example .env                        # set DATABASE_URL=mysql://retune:retune@localhost:3306/retune
+npm run dev
+```
+
+Tests: `npm test` (unit, component and API/WebSocket e2e; starts a MariaDB testcontainer) and `npm run test:e2e:browser` (Playwright).
+
+See [AGENTS.md](AGENTS.md) for architecture and conventions.

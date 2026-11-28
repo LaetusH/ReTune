@@ -1,0 +1,56 @@
+// https://nuxt.com/docs/api/configuration/nuxt-config
+export default defineNuxtConfig({
+  modules: [
+    '@nuxt/eslint',
+    '@nuxt/ui',
+    '@nuxtjs/i18n',
+    'nuxt-auth-utils',
+    '@nuxt/test-utils/module',
+  ],
+
+  devtools: { enabled: true },
+
+  css: ['~/assets/css/main.css'],
+
+  runtimeConfig: {
+    databaseUrl: 'mysql://retune:retune@localhost:3306/retune',
+    migrationsDir: './server/database/migrations',
+    uploadsDir: './.data/uploads',
+    maxUploadMb: 50,
+    session: {
+      // One year, in seconds.
+      maxAge: 60 * 60 * 24 * 365,
+      cookie: {
+        // Override with NUXT_SESSION_COOKIE_SECURE=true when served over HTTPS.
+        secure: false,
+      },
+    },
+  },
+
+  compatibilityDate: '2025-07-15',
+
+  nitro: {
+    experimental: {
+      websocket: true,
+    },
+  },
+
+  typescript: {
+    strict: true,
+  },
+
+  eslint: {
+    config: {
+      stylistic: true,
+    },
+  },
+
+  i18n: {
+    defaultLocale: 'en',
+    strategy: 'no_prefix',
+    detectBrowserLanguage: false,
+    langDir: 'locales',
+    locales: [{ code: 'en', language: 'en-US', file: 'en.json' }],
+    vueI18n: './i18n.config.ts',
+  },
+})

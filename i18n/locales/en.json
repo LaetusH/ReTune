@@ -1,0 +1,8 @@
+{
+  "common": {
+    "appName": "ReTune"
+  },
+  "greeting": {
+    "title": "Welcome"
+  }
+}

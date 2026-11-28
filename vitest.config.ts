@@ -1,0 +1,41 @@
+import { defineConfig } from 'vitest/config'
+import { defineVitestProject } from '@nuxt/test-utils/config'
+
+export default defineConfig({
+  test: {
+    projects: [
+      {
+        test: {
+          name: 'unit',
+          include: ['tests/unit/**/*.test.ts'],
+          environment: 'node',
+        },
+      },
+      await defineVitestProject({
+        test: {
+          name: 'nuxt',
+          include: ['tests/nuxt/**/*.test.ts'],
+          environment: 'nuxt',
+          environmentOptions: {
+            nuxt: {
+              domEnvironment: 'happy-dom',
+            },
+          },
+        },
+      }),
+      {
+        test: {
+          name: 'e2e',
+          include: ['tests/e2e/**/*.test.ts'],
+          exclude: ['tests/e2e/browser/**'],
+          environment: 'node',
+          globalSetup: ['tests/setup/globalSetup.ts'],
+          testTimeout: 60_000,
+          hookTimeout: 300_000,
+          // One built server + one database: run e2e files one after another.
+          fileParallelism: false,
+        },
+      },
+    ],
+  },
+})
