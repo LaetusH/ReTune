@@ -54,6 +54,7 @@ export function usePdfDocument(url: MaybeRefOrGetter<string | null | undefined>)
   return { doc, loading, error }
 }
 
-export function deckFileUrl(deckId: string) {
-  return `/api/decks/${deckId}/file`
+/** The revision makes a replaced file a new URL, so neither the HTTP cache nor `loadPdf` serve the old one. */
+export function deckFileUrl(deck: { id: string, revision: number }) {
+  return `/api/decks/${deck.id}/file?v=${deck.revision}`
 }

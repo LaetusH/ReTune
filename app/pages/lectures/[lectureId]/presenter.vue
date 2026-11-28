@@ -24,7 +24,7 @@ const elapsed = computed(() => {
 
 /* ---------- Slides ---------- */
 const deck = computed(() => lecture.value?.deck ?? null)
-const { doc } = usePdfDocument(() => (deck.value ? deckFileUrl(deck.value.id) : null))
+const { doc } = usePdfDocument(() => (deck.value ? deckFileUrl(deck.value) : null))
 const slides = useSlideControl(lectureId, {
   initial: () => lecture.value?.currentSlide ?? 0,
   pageCount: () => deck.value?.pageCount ?? 0,

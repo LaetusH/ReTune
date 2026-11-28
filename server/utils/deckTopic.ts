@@ -87,10 +87,11 @@ export async function analyseDeckTopic(pdf: Uint8Array, context: { courseTitle: 
   }
 }
 
-export function toDeckTopic(deck: Pick<DeckRow, 'topicStatus' | 'topicSummary' | 'topicKeywords'>): DeckTopic {
+export function toDeckTopic(deck: Pick<DeckRow, 'topicStatus' | 'topicSummary' | 'topicKeywords' | 'topicRevision' | 'revision'>): DeckTopic {
   return {
     status: deck.topicStatus,
     summary: deck.topicSummary,
     keywords: deck.topicKeywords?.split('\n').filter(Boolean) ?? [],
+    outdated: deck.topicRevision < deck.revision,
   }
 }

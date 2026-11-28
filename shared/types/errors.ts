@@ -15,6 +15,7 @@ export const ERROR_CODES = [
   'invalid_file',
   'file_too_large',
   'deck_in_use',
+  'deck_used',
   'unknown',
 ] as const
 

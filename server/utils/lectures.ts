@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, isNull } from 'drizzle-orm'
 import type { LectureState } from '../../shared/types/domain'
 import { topics } from '../../shared/types/realtime'
 import type { CourseRow, LectureRow } from '../database/schema'
@@ -29,13 +29,26 @@ export async function requireDeckOfCourse(deckId: string, courseId: string) {
 }
 
 /**
+ * Marks a deck as used by a lecture (once): from then on its file cannot be replaced, because
+ * feedback refers to its slides. Publishes `deck.updated` to the owner when it changes.
+ */
+export async function markDeckUsed(deckId: string) {
+  const db = useDb()
+  const [result] = await db.update(schema.decks).set({ usedAt: new Date() })
+    .where(and(eq(schema.decks.id, deckId), isNull(schema.decks.usedAt)))
+  if (!result.affectedRows) return
+  const [deck] = await db.select().from(schema.decks).where(eq(schema.decks.id, deckId))
+  if (deck) publish(topics.courseDecks(deck.courseId), { type: 'deck.updated', courseId: deck.courseId, deck: toDeckInfo(deck) })
+}
+
+/**
  * Starts a live lecture. "At most one live lecture per course" is enforced by
  * locking the course row (`SELECT … FOR UPDATE`) inside a transaction.
  */
 export async function startLecture(courseId: string, input: { title?: string, deckId?: string }) {
   if (input.deckId) await requireDeckOfCourse(input.deckId, courseId)
   const id = ulid()
-  await useDb().transaction(async (tx) => {
+  await retryTransaction(async (tx) => {
     await tx.select({ id: schema.courses.id }).from(schema.courses).where(eq(schema.courses.id, courseId)).for('update')
     const [live] = await tx.select({ id: schema.lectures.id }).from(schema.lectures)
       .where(and(eq(schema.lectures.courseId, courseId), eq(schema.lectures.status, 'live'))).limit(1)
@@ -51,6 +64,7 @@ export async function startLecture(courseId: string, input: { title?: string, de
       startedAt: new Date(),
     })
   })
+  if (input.deckId) await markDeckUsed(input.deckId)
   const [lecture] = await useDb().select().from(schema.lectures).where(eq(schema.lectures.id, id))
   publish(topics.course(courseId), { type: 'lecture.started', courseId, lectureId: id })
   return lecture!

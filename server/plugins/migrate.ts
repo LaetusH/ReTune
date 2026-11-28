@@ -24,6 +24,7 @@ async function runMigrations() {
   await waitForDatabase()
   await migrate(useDb(), { migrationsFolder })
   console.info(`[migrate] Migrations applied from ${migrationsFolder}`)
+  await resetStaleProofreads()
 }
 
 export default defineNitroPlugin(() => {

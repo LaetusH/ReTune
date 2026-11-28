@@ -12,6 +12,7 @@ export default defineEventHandler(async (event): Promise<LectureState> => {
   const deck = deckId ? await requireDeckOfCourse(deckId, course.id) : null
 
   await useDb().update(schema.lectures).set({ deckId: deck?.id ?? null, currentSlide: 0 }).where(eq(schema.lectures.id, lecture.id))
+  if (deck) await markDeckUsed(deck.id)
   publish(topics.lectureSlides(lecture.id), {
     type: 'deck.changed',
     lectureId: lecture.id,

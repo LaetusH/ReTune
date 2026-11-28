@@ -160,8 +160,58 @@
         "no_text": "No text found in these slides, so the topic could not be analysed.",
         "failed": "The topic analysis failed.",
         "disabled": "Topic analysis is not available (no AI configured)."
+      },
+      "outdated": "Analysed for an earlier version of the slides.",
+      "reanalyse": "Re-analyse topic"
+    },
+    "proofread": {
+      "label": "Proofreading",
+      "status": {
+        "unchecked": "These slides have not been proofread yet.",
+        "pending": "Checking the slides for typos and mistakes…",
+        "ready": "No typos or obvious mistakes found.",
+        "no_text": "No text found in these slides, so they could not be proofread.",
+        "failed": "The proofreading failed.",
+        "disabled": "Proofreading is not available (no AI configured)."
+      },
+      "typos": "{n} typo to fix | {n} typos to fix",
+      "contentNotes": "{n} content note | {n} content notes",
+      "check": "Check slides",
+      "retry": "Retry check",
+      "recheck": "Check again",
+      "typosHeading": "Typos and obvious mistakes",
+      "contentHeading": "Possible content mistakes",
+      "contentHint": "Less certain: please double-check before changing anything.",
+      "slide": "Slide {n}",
+      "showSlide": "Show slide {n} with the mistake marked",
+      "noSuggestion": "No simple replacement",
+      "copy": "Copy correction",
+      "copied": "Correction copied",
+      "showIgnored": "Show ignored ({n})",
+      "hideIgnored": "Hide ignored",
+      "ignoredHeading": "Ignored",
+      "fixHint": "Nothing is changed automatically. Fix the mistakes in your source file and upload the corrected PDF: it replaces this deck and is checked again.",
+      "replace": "Upload corrected version",
+      "replaced": "Updated “{title}”, checking it again…",
+      "preview": "Slide {n} of {total}",
+      "allIgnored": "All issues are ignored.",
+      "prevIssue": "Previous issue",
+      "nextIssue": "Next issue",
+      "ignoreDeck": "Ignore in this deck",
+      "ignoreCourse": "Ignore “{term}” in all decks of this course",
+      "restoreDeck": "Report again",
+      "restoreCourse": "Report “{term}” again in all decks of this course",
+      "ignoredInCourse": "Ignored in all decks",
+      "usedHint": "Nothing is changed automatically. These slides were already shown in a lecture, so they cannot be replaced: questions and feedback refer to their slides. Upload the corrected PDF as a new deck instead.",
+      "ignoredTerms": {
+        "title": "Ignored in all decks",
+        "description": "Proofreading does not report these terms in any deck of this course.",
+        "add": "Add",
+        "placeholder": "e.g. a name or technical term",
+        "remove": "Report “{term}” again"
       }
-    }
+    },
+    "deleteDeck": "Delete slides"
   },
   "join": {
     "title": "Join course",
@@ -271,7 +321,8 @@
     "invalid_file": "This file is not a valid PDF.",
     "file_too_large": "This file is too large.",
     "deck_in_use": "This deck is used by a live lecture.",
-    "unknown": "Something went wrong. Please try again."
+    "unknown": "Something went wrong. Please try again.",
+    "deck_used": "These slides were already shown in a lecture and can no longer be replaced. Upload the corrected PDF as a new deck."
   },
   "validation": {
     "invalid": "Invalid value",
@@ -316,6 +367,10 @@
     },
     "slide": {
       "index": "Invalid slide number."
+    },
+    "term": {
+      "required": "Please enter a term.",
+      "tooLong": "The term is too long."
     }
   }
 }

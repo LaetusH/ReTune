@@ -3,7 +3,7 @@ import { fetch } from '@nuxt/test-utils/e2e'
 import { setupE2e } from '../setup/e2e'
 import { resetDb } from '../setup/database'
 import { login, uniqueName } from '../fixtures/users'
-import { upload, world } from '../fixtures/decks'
+import { replaceFile, upload, world } from '../fixtures/decks'
 import { makePdf } from '../fixtures/makePdf'
 import type { WsClient } from '../fixtures/ws'
 import { wsClient } from '../fixtures/ws'
@@ -159,8 +159,20 @@ describe('deck topics without AI', async () => {
   it('marks the topic as disabled', async () => {
     const { owner, course } = await world()
     const res = await upload(owner, course.id, await makePdf(2, { texts: ['Anything'] }))
-    expect(res.body.topic).toEqual({ status: 'disabled', summary: null, keywords: [] })
+    expect(res.body.topic).toEqual({ status: 'disabled', summary: null, keywords: [], outdated: false })
     const retried = await owner.post(`/api/decks/${res.body.id}/topic`)
     expect(retried.body.topic.status).toBe('disabled')
+  })
+
+  it('marks proofreading as disabled, also after a re-check or a new file', async () => {
+    const { owner, course } = await world()
+    const res = await upload(owner, course.id, await makePdf(2, { texts: ['Anything with teh typo'] }))
+    expect(res.body.proofread).toEqual({ status: 'disabled', typos: 0, contentNotes: 0, current: false })
+    expect(res.body.revision).toBe(1)
+    expect((await owner.post(`/api/decks/${res.body.id}/proofread`)).body.proofread.status).toBe('disabled')
+    const replaced = await replaceFile(owner, res.body.id, await makePdf(4))
+    expect(replaced.status).toBe(200)
+    expect(replaced.body).toMatchObject({ pageCount: 4, revision: 2, proofread: { status: 'disabled' } })
+    expect((await owner.get(`/api/decks/${res.body.id}/issues`)).body).toEqual([])
   })
 })

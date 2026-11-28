@@ -38,6 +38,15 @@ function answer(request: MockChatRequest): { status: number, body: unknown, dela
       // Fenced on purpose: the client must cope with Markdown around the JSON.
       return { status: 200, body: reply(`\`\`\`json\n${JSON.stringify({ summary: `Slides about ${firstSlide}`, keywords: ['Mock', ' Mock ', firstSlide] })}\n\`\`\``) }
     }
+    case 'deck_proofread': {
+      // Per slide: "teh" → typo, "2 + 2 = 5" → content note. One invented excerpt the server must drop.
+      const issues: unknown[] = [{ slide: 1, kind: 'typo', excerpt: 'invented wrod', suggestion: 'invented word', explanation: 'Not on any slide' }]
+      for (const [, slide, text] of prompt.matchAll(/--- Slide (\d+) ---\n(.*)/g)) {
+        if (text!.includes('teh')) issues.push({ slide: Number(slide), kind: 'typo', excerpt: 'teh', suggestion: 'the', explanation: 'Spelling' })
+        if (text!.includes('2 + 2 = 5')) issues.push({ slide: Number(slide), kind: 'content', excerpt: '2 + 2 = 5', suggestion: '2 + 2 = 4', explanation: 'Wrong sum' })
+      }
+      return { status: 200, body: reply(JSON.stringify({ issues })), delayMs: prompt.includes(MOCK_SLOW) ? MOCK_SLOW_MS : 0 }
+    }
     case 'question_moderation': {
       // Question words decide: "meme"/"lol" → spam, "pizza" → low value, "exam" → administrative, else useful.
       const question = /<question>([\s\S]*)<\/question>/.exec(prompt)?.[1] ?? ''

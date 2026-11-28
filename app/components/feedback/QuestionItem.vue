@@ -16,11 +16,11 @@ const { t } = useI18n()
 /** The categories the lecturer can move this question to. */
 const actions = computed(() => {
   const all = [
-    { category: 'useful' as const, icon: 'i-lucide-eye', label: t('feedback.questions.actions.useful') },
-    { category: 'administrative' as const, icon: 'i-lucide-clipboard-list', label: t('feedback.questions.actions.administrative') },
-    { category: 'low_value' as const, icon: 'i-lucide-arrow-down-to-line', label: t('feedback.questions.actions.low_value') },
-    { category: 'spam' as const, icon: 'i-lucide-ban', label: t('feedback.questions.actions.spam') },
-  ]
+    { category: 'useful' as const, label: t('feedback.questions.actions.useful') },
+    { category: 'administrative' as const, label: t('feedback.questions.actions.administrative') },
+    { category: 'low_value' as const, label: t('feedback.questions.actions.low_value') },
+    { category: 'spam' as const, label: t('feedback.questions.actions.spam') },
+  ].map(action => ({ ...action, icon: QUESTION_CATEGORY_ICONS[action.category] }))
   const current = props.visibility === 'visible' ? 'useful' : props.visibility
   return all.filter(a => a.category !== current)
 })

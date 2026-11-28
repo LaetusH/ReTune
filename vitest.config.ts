@@ -19,6 +19,7 @@ export default defineConfig({
         test: {
           name: 'nuxt',
           include: ['tests/nuxt/**/*.test.ts'],
+          setupFiles: ['tests/setup/nuxt.ts'],
           environment: 'nuxt',
           environmentOptions: {
             nuxt: {

@@ -33,22 +33,29 @@
     {
       "idx": 4,
       "version": "5",
-      "when": 1795888373844,
-      "tag": "0004_example_requests",
+      "when": 1795888026915,
+      "tag": "0004_deck_proofreading",
       "breakpoints": true
     },
     {
       "idx": 5,
       "version": "5",
-      "when": 1795894763443,
-      "tag": "0005_example_sources",
+      "when": 1795893520832,
+      "tag": "0005_deck_usage_ignored_terms",
       "breakpoints": true
     },
     {
       "idx": 6,
       "version": "5",
-      "when": 1795896616532,
-      "tag": "0006_example_titles",
+      "when": 1795895273140,
+      "tag": "0006_proofread_revision",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1795897671387,
+      "tag": "0007_example_requests",
       "breakpoints": true
     }
   ]

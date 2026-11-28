@@ -1,9 +1,78 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "be144325-e0e3-4777-98c4-54037a403019",
-  "prevId": "2d7d4840-3d4c-4b14-b9bc-ce0cf70c77b6",
+  "id": "e87a45e3-f9ed-4ae9-aff6-6c165e77d5ad",
+  "prevId": "4f0c19be-7ca0-4460-a291-57def69e6fc1",
   "tables": {
+    "course_ignored_terms": {
+      "name": "course_ignored_terms",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "varchar(26)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "course_id": {
+          "name": "course_id",
+          "type": "varchar(26)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "term": {
+          "name": "term",
+          "type": "varchar(300)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "datetime(3)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "CURRENT_TIMESTAMP(3)"
+        }
+      },
+      "indexes": {
+        "course_ignored_terms_unique": {
+          "name": "course_ignored_terms_unique",
+          "columns": [
+            "course_id",
+            "term"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {
+        "course_ignored_terms_course_id_courses_id_fk": {
+          "name": "course_ignored_terms_course_id_courses_id_fk",
+          "tableFrom": "course_ignored_terms",
+          "tableTo": "courses",
+          "columnsFrom": [
+            "course_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "course_ignored_terms_id": {
+          "name": "course_ignored_terms_id",
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {}
+    },
     "courses": {
       "name": "courses",
       "columns": {
@@ -86,6 +155,117 @@
       "uniqueConstraints": {},
       "checkConstraint": {}
     },
+    "deck_issues": {
+      "name": "deck_issues",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "varchar(26)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "deck_id": {
+          "name": "deck_id",
+          "type": "varchar(26)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "slide_index": {
+          "name": "slide_index",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "kind": {
+          "name": "kind",
+          "type": "enum('typo','content')",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "excerpt": {
+          "name": "excerpt",
+          "type": "varchar(300)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "suggestion": {
+          "name": "suggestion",
+          "type": "varchar(300)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "explanation": {
+          "name": "explanation",
+          "type": "varchar(300)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ignored_at": {
+          "name": "ignored_at",
+          "type": "datetime(3)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "ignored_scope": {
+          "name": "ignored_scope",
+          "type": "enum('deck','course')",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "datetime(3)",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "CURRENT_TIMESTAMP(3)"
+        }
+      },
+      "indexes": {
+        "deck_issues_deck_idx": {
+          "name": "deck_issues_deck_idx",
+          "columns": [
+            "deck_id",
+            "slide_index"
+          ],
+          "isUnique": false
+        }
+      },
+      "foreignKeys": {
+        "deck_issues_deck_id_decks_id_fk": {
+          "name": "deck_issues_deck_id_decks_id_fk",
+          "tableFrom": "deck_issues",
+          "tableTo": "decks",
+          "columnsFrom": [
+            "deck_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "deck_issues_id": {
+          "name": "deck_issues_id",
+          "columns": [
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraint": {}
+    },
     "decks": {
       "name": "decks",
       "columns": {
@@ -149,6 +329,60 @@
         "topic_keywords": {
           "name": "topic_keywords",
           "type": "varchar(500)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "topic_revision": {
+          "name": "topic_revision",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "proofread_status": {
+          "name": "proofread_status",
+          "type": "enum('unchecked','pending','ready','no_text','failed','disabled')",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "'unchecked'"
+        },
+        "proofread_run": {
+          "name": "proofread_run",
+          "type": "varchar(26)",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "proofread_typos": {
+          "name": "proofread_typos",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "proofread_content": {
+          "name": "proofread_content",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "revision": {
+          "name": "revision",
+          "type": "int",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 1
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "datetime(3)",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -341,55 +575,6 @@
         "moderation_source": {
           "name": "moderation_source",
           "type": "enum('ai','lecturer','fallback')",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "example_status": {
-          "name": "example_status",
-          "type": "enum('pending','ready','escalated')",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "example_text": {
-          "name": "example_text",
-          "type": "varchar(1000)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "example_source_kind": {
-          "name": "example_source_kind",
-          "type": "enum('current_slide','current_deck','course_deck','link','web')",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "example_source_title": {
-          "name": "example_source_title",
-          "type": "varchar(300)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "example_source_slide": {
-          "name": "example_source_slide",
-          "type": "int",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "example_source_url": {
-          "name": "example_source_url",
-          "type": "varchar(1000)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "example_reason": {
-          "name": "example_reason",
-          "type": "enum('ai_unavailable','ai_failed')",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false

@@ -11,7 +11,7 @@ import {
   varchar,
 } from 'drizzle-orm/mysql-core'
 import { ulid } from 'ulid'
-import { DECK_TOPIC_STATUSES, EXAMPLE_ESCALATION_REASONS, EXAMPLE_SOURCE_KINDS, EXAMPLE_STATUSES, FEEDBACK_TYPES, LECTURE_STATUSES, MODERATION_SOURCES, QUESTION_MODERATIONS, ROLES } from '../../shared/types/domain'
+import { DECK_ISSUE_KINDS, IGNORE_SCOPES, DECK_PROOFREAD_STATUSES, DECK_TOPIC_STATUSES, EXAMPLE_ESCALATION_REASONS, EXAMPLE_SOURCE_KINDS, EXAMPLE_STATUSES, FEEDBACK_TYPES, LECTURE_STATUSES, MODERATION_SOURCES, QUESTION_MODERATIONS, ROLES } from '../../shared/types/domain'
 
 const id = () => varchar('id', { length: 26 }).primaryKey().$defaultFn(() => ulid())
 const ref = (name: string) => varchar(name, { length: 26 })
@@ -60,9 +60,49 @@ export const decks = mysqlTable('decks', {
   topicSummary: varchar('topic_summary', { length: 1000 }),
   /** Newline-separated (no JSON columns). */
   topicKeywords: varchar('topic_keywords', { length: 500 }),
+  /** File revision the topic was analysed for. */
+  topicRevision: int('topic_revision').notNull().default(1),
+  proofreadStatus: mysqlEnum('proofread_status', DECK_PROOFREAD_STATUSES).notNull().default('unchecked'),
+  /** Token of the running check: a result is only stored if it is still the latest run. */
+  proofreadRun: varchar('proofread_run', { length: 26 }),
+  /** File revision the last (or running) check was for: checking the same file again finds nothing new. */
+  proofreadRevision: int('proofread_revision'),
+  /** Open issue counts, kept in sync with `deck_issues` (no aggregate query per deck listing). */
+  proofreadTypos: int('proofread_typos').notNull().default(0),
+  proofreadContent: int('proofread_content').notNull().default(0),
+  revision: int('revision').notNull().default(1),
+  /** First time a lecture showed the deck; from then on the file cannot be replaced. */
+  usedAt: timestamp('used_at'),
   createdAt: createdAt(),
 }, t => [
   index('decks_course_idx').on(t.courseId),
+])
+
+export const deckIssues = mysqlTable('deck_issues', {
+  id: id(),
+  deckId: ref('deck_id').notNull().references(() => decks.id, { onDelete: 'cascade' }),
+  slideIndex: int('slide_index').notNull(),
+  kind: mysqlEnum('kind', DECK_ISSUE_KINDS).notNull(),
+  excerpt: varchar('excerpt', { length: 300 }).notNull(),
+  suggestion: varchar('suggestion', { length: 300 }),
+  explanation: varchar('explanation', { length: 300 }),
+  ignoredAt: timestamp('ignored_at'),
+  /** `course`: ignored through an ignored term of the course. */
+  ignoredScope: mysqlEnum('ignored_scope', IGNORE_SCOPES),
+  createdAt: createdAt(),
+}, t => [
+  index('deck_issues_deck_idx').on(t.deckId, t.slideIndex),
+])
+
+/** Excerpts the lecturer never wants reported in any deck of the course (e.g. names, technical terms). */
+export const courseIgnoredTerms = mysqlTable('course_ignored_terms', {
+  id: id(),
+  courseId: ref('course_id').notNull().references(() => courses.id, { onDelete: 'cascade' }),
+  /** Compared case-insensitively (default collation), like the unique index. */
+  term: varchar('term', { length: 300 }).notNull(),
+  createdAt: createdAt(),
+}, t => [
+  uniqueIndex('course_ignored_terms_unique').on(t.courseId, t.term),
 ])
 
 export const lectures = mysqlTable('lectures', {
@@ -111,5 +151,6 @@ export const feedbackEvents = mysqlTable('feedback_events', {
 export type UserRow = typeof users.$inferSelect
 export type CourseRow = typeof courses.$inferSelect
 export type DeckRow = typeof decks.$inferSelect
+export type DeckIssueRow = typeof deckIssues.$inferSelect
 export type LectureRow = typeof lectures.$inferSelect
 export type FeedbackEventRow = typeof feedbackEvents.$inferSelect

@@ -1,3 +1,6 @@
+import { layoutText } from '../../shared/utils/pdfTextLayout'
+import type { TextItem } from 'pdfjs-dist/types/src/display/api'
+
 type Pdfjs = typeof import('pdfjs-dist/legacy/build/pdf.mjs')
 
 let pdfjs: Promise<Pdfjs> | undefined
@@ -16,7 +19,7 @@ function loadPdfjs() {
 /** At most this many pages are read; later pages rarely change what a deck is about. */
 export const PDF_TEXT_MAX_PAGES = 200
 
-/** Text per page (whitespace collapsed), or null if the PDF cannot be read. */
+/** Text per page (whitespace collapsed, runs joined by `layoutText`), or null if the PDF cannot be read. */
 export async function extractPdfText(data: Uint8Array): Promise<string[] | null> {
   const { getDocument, VerbosityLevel } = await loadPdfjs()
   // pdf.js takes ownership of the buffer: hand it a copy.
@@ -27,8 +30,7 @@ export async function extractPdfText(data: Uint8Array): Promise<string[] | null>
     for (let i = 1; i <= Math.min(doc.numPages, PDF_TEXT_MAX_PAGES); i++) {
       const page = await doc.getPage(i)
       const content = await page.getTextContent()
-      const text = content.items.map(item => ('str' in item ? item.str : '')).join(' ')
-      pages.push(text.replace(/\s+/g, ' ').trim())
+      pages.push(layoutText(content.items.filter((item): item is TextItem => 'str' in item)).text)
       page.cleanup()
     }
     return pages

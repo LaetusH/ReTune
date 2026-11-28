@@ -54,7 +54,10 @@ describe('deck topic reply', () => {
   })
 
   it('maps the columns to a DeckTopic', () => {
-    expect(toDeckTopic({ topicStatus: 'ready', topicSummary: 'S', topicKeywords: 'a\nb' })).toEqual({ status: 'ready', summary: 'S', keywords: ['a', 'b'] })
-    expect(toDeckTopic({ topicStatus: 'disabled', topicSummary: null, topicKeywords: null })).toEqual({ status: 'disabled', summary: null, keywords: [] })
+    const revisions = { topicRevision: 1, revision: 1 }
+    expect(toDeckTopic({ topicStatus: 'ready', topicSummary: 'S', topicKeywords: 'a\nb', ...revisions })).toEqual({ status: 'ready', summary: 'S', keywords: ['a', 'b'], outdated: false })
+    expect(toDeckTopic({ topicStatus: 'disabled', topicSummary: null, topicKeywords: null, ...revisions })).toEqual({ status: 'disabled', summary: null, keywords: [], outdated: false })
+    // A corrected file was uploaded after the analysis.
+    expect(toDeckTopic({ topicStatus: 'ready', topicSummary: 'S', topicKeywords: null, topicRevision: 1, revision: 2 }).outdated).toBe(true)
   })
 })

@@ -1,2 +1,0 @@
-ALTER TABLE `feedback_events` MODIFY COLUMN `example_source_kind` enum('current_slide','current_deck','course_deck','link','web');--> statement-breakpoint
-ALTER TABLE `feedback_events` ADD `example_reason` enum('ai_unavailable','ai_failed');

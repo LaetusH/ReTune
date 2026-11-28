@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CourseDetail, LectureState } from '#shared/types/domain'
+import type { CourseDetail, DeckInfo, LectureState } from '#shared/types/domain'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -7,6 +7,12 @@ const courseId = computed(() => String(route.params.courseId))
 
 const { data: course, error, refresh } = await useFetch<CourseDetail>(() => `/api/courses/${courseId.value}`, { deep: true })
 useLiveCourses(computed(() => (course.value ? [course.value] : [])), refresh)
+// Proofreading runs in the background after an upload; its result is pushed to the owner.
+useLiveDecks(() => (course.value?.isOwner ? course.value.id : null), () => course.value?.decks, refresh)
+
+function onDeckUpdated(deck: DeckInfo) {
+  replaceDeck(course.value?.decks, deck)
+}
 
 async function onStarted(lecture: LectureState) {
   await navigateTo(`/lectures/${lecture.id}/presenter`)
@@ -80,14 +86,20 @@ useHead({ title: () => course.value?.title ?? t('course.title') })
             <SlidesDeckList
               :decks="course.decks ?? []"
               deletable
+              proofread
               @deleted="refresh()"
-              @updated="refresh()"
+              @updated="onDeckUpdated"
             />
             <SlidesDeckUpload
               :course-id="course.id"
               @uploaded="refresh()"
             />
           </div>
+          <SlidesIgnoredTerms
+            v-if="course.decks?.length"
+            class="mt-6 border-t border-default pt-4"
+            :course-id="course.id"
+          />
         </UCard>
 
         <section>

@@ -75,8 +75,9 @@ const hasAdministrative = computed(() => groups.value.administrative.length > 0)
     </p>
     <h4
       v-if="main.length && hasAdministrative"
-      class="mb-2 text-sm font-medium text-muted"
+      class="mb-2 flex items-center gap-1.5 text-sm font-medium text-muted"
     >
+      <UIcon :name="QUESTION_CATEGORY_ICONS.useful" />
       {{ t('feedback.questions.categories.useful') }} ({{ main.length }})
     </h4>
     <ul
@@ -99,7 +100,8 @@ const hasAdministrative = computed(() => groups.value.administrative.length > 0)
       class="mt-4"
       :data-testid="`questions-${section.category}`"
     >
-      <h4 class="mb-2 text-sm font-medium text-muted">
+      <h4 class="mb-2 flex items-center gap-1.5 text-sm font-medium text-muted">
+        <UIcon :name="QUESTION_CATEGORY_ICONS[section.category]" />
         {{ t(`feedback.questions.categories.${section.category}`) }} ({{ section.items.length }})
       </h4>
       <ul class="space-y-2">

@@ -1,11 +1,13 @@
 import { z } from 'zod'
-import { DECK_TOPIC_STATUSES, EXAMPLE_ESCALATION_REASONS, EXAMPLE_SOURCE_KINDS, EXAMPLE_STATUSES, FEEDBACK_TYPES, MODERATION_SOURCES, QUESTION_MODERATIONS } from './domain'
+import { DECK_PROOFREAD_STATUSES, DECK_TOPIC_STATUSES, EXAMPLE_ESCALATION_REASONS, EXAMPLE_SOURCE_KINDS, EXAMPLE_STATUSES, FEEDBACK_TYPES, MODERATION_SOURCES, QUESTION_MODERATIONS } from './domain'
 
 /* ---------- Topics ---------- */
 
 export const topics = {
   /** Owner or enrolled. Carries `lecture.started`, `lecture.ended`. */
   course: (courseId: string) => `course:${courseId}` as const,
+  /** Course owner only. Carries `deck.updated` (e.g. proofreading finished), `ignoredTerms.changed`. */
+  courseDecks: (courseId: string) => `course:${courseId}:decks` as const,
   /** Course owner only. Carries `feedback.created`, `question.answered`, `question.moderated`, `example.updated`. */
   lectureFeedback: (lectureId: string) => `lecture:${lectureId}:feedback` as const,
   /** Owner and enrolled. Carries `slide.changed`, `deck.changed`, `lecture.ended`. */
@@ -14,16 +16,20 @@ export const topics = {
 
 export type ParsedTopic
   = | { kind: 'course', id: string }
+    | { kind: 'courseDecks', id: string }
     | { kind: 'lectureFeedback', id: string }
     | { kind: 'lectureSlides', id: string }
 
 const ULID = '[0-9A-HJKMNP-TV-Z]{26}'
 const COURSE_TOPIC = new RegExp(`^course:(${ULID})$`, 'i')
+const COURSE_DECKS_TOPIC = new RegExp(`^course:(${ULID}):decks$`, 'i')
 const LECTURE_TOPIC = new RegExp(`^lecture:(${ULID}):(feedback|slides)$`, 'i')
 
 export function parseTopic(topic: string): ParsedTopic | null {
   const course = COURSE_TOPIC.exec(topic)
   if (course) return { kind: 'course', id: course[1]! }
+  const courseDecks = COURSE_DECKS_TOPIC.exec(topic)
+  if (courseDecks) return { kind: 'courseDecks', id: courseDecks[1]! }
   const lecture = LECTURE_TOPIC.exec(topic)
   if (lecture) return { kind: lecture[2] === 'feedback' ? 'lectureFeedback' : 'lectureSlides', id: lecture[1]! }
   return null
@@ -40,7 +46,16 @@ const deckInfoSchema = z.object({
     status: z.enum(DECK_TOPIC_STATUSES),
     summary: z.string().nullable(),
     keywords: z.array(z.string()),
+    outdated: z.boolean(),
   }),
+  proofread: z.object({
+    status: z.enum(DECK_PROOFREAD_STATUSES),
+    typos: z.number().int(),
+    contentNotes: z.number().int(),
+    current: z.boolean(),
+  }),
+  revision: z.number().int(),
+  used: z.boolean(),
   createdAt: z.string(),
 })
 
@@ -87,6 +102,8 @@ export const realtimeMessageSchema = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('example.updated'), lectureId: z.string(), eventId: z.string(), example: feedbackExampleSchema }),
   z.object({ type: z.literal('slide.changed'), lectureId: z.string(), index: z.number().int() }),
+  z.object({ type: z.literal('deck.updated'), courseId: z.string(), deck: deckInfoSchema }),
+  z.object({ type: z.literal('ignoredTerms.changed'), courseId: z.string(), terms: z.array(z.string()) }),
   z.object({ type: z.literal('deck.changed'), lectureId: z.string(), deck: deckInfoSchema.nullable(), index: z.number().int() }),
 ])
 
