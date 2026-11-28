@@ -3,7 +3,8 @@ const props = defineProps<{ code: string }>()
 
 const { t } = useI18n()
 const toast = useToast()
-const requestUrl = useRequestURL()
+// Behind a proxy/tunnel (cloudflared), use the public host and https from X-Forwarded-*.
+const requestUrl = useRequestURL({ xForwardedHost: true, xForwardedProto: true })
 const link = computed(() => `${requestUrl.origin}/join/${props.code}`)
 
 async function copy() {

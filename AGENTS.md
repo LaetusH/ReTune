@@ -104,3 +104,4 @@ Notes on versions:
 - In `PdfSlide.client.vue` the container ref is watched (not read in `onMounted`): on a direct page load the element attaches after the component's mount hook.
 - The greeting form sets `data-hydrated="true"` after mount; browser tests wait for it, because typing before hydration is reset.
 - `compose.dev.yml` uses its own project name (`retune-dev`) so it never replaces the `compose.yml` database. If a local MySQL/MariaDB already listens on 3306, start it with `DEV_DB_PORT=3307` and use `127.0.0.1:3307` in `DATABASE_URL`.
+- Cloudflare quick tunnel (`cloudflared tunnel --url http://localhost:3000`): `nuxt dev` only accepts `*.trycloudflare.com` because of `vite.server.allowedHosts` in `nuxt.config.ts`. The join link uses `X-Forwarded-Host/Proto`, so it shows the public `https://` URL behind the tunnel.

@@ -36,6 +36,13 @@ export default defineNuxtConfig({
     },
   },
 
+  vite: {
+    server: {
+      // Dev only: let Cloudflare quick tunnels (`cloudflared tunnel --url …`) reach `nuxt dev`.
+      allowedHosts: ['.trycloudflare.com'],
+    },
+  },
+
   typescript: {
     strict: true,
   },
