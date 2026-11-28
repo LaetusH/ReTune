@@ -12,7 +12,9 @@ export function useFeedbackSender(lectureId: MaybeRefOrGetter<string>) {
 
   const until = reactive<Record<FeedbackSignal, number>>(Object.fromEntries(FEEDBACK_SIGNALS.map(s => [s, 0])) as Record<FeedbackSignal, number>)
   const now = ref(Date.now())
-  const sending = ref<FeedbackSignal | 'question' | null>(null)
+  /** Requests in flight, per type: a pending "Too fast" must not swallow a tap on "Need an example". */
+  const pending = reactive(new Set<FeedbackSignal | 'question'>())
+  const sending = computed(() => [...pending])
   /** Set when the server answers `not_live`. */
   const ended = ref(false)
 
@@ -39,8 +41,8 @@ export function useFeedbackSender(lectureId: MaybeRefOrGetter<string>) {
   }
 
   async function send(type: FeedbackSignal) {
-    if (cooldowns.value[type] > 0 || sending.value) return false
-    sending.value = type
+    if (cooldowns.value[type] > 0 || pending.has(type)) return false
+    pending.add(type)
     try {
       const res = await $fetch<FeedbackCreated>(`/api/lectures/${toValue(lectureId)}/feedback`, { method: 'POST', body: { type } })
       until[type] = Date.now() + res.cooldown * 1000
@@ -52,12 +54,12 @@ export function useFeedbackSender(lectureId: MaybeRefOrGetter<string>) {
       return false
     }
     finally {
-      sending.value = null
+      pending.delete(type)
     }
   }
 
   async function ask(text: string) {
-    sending.value = 'question'
+    pending.add('question')
     try {
       await $fetch<FeedbackCreated>(`/api/lectures/${toValue(lectureId)}/feedback`, { method: 'POST', body: { type: 'question', text } })
       toast.add({ title: t('feedback.questionSent'), color: 'success', icon: 'i-lucide-check', duration: 2000 })
@@ -68,7 +70,7 @@ export function useFeedbackSender(lectureId: MaybeRefOrGetter<string>) {
       return false
     }
     finally {
-      sending.value = null
+      pending.delete('question')
     }
   }
 

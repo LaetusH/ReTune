@@ -32,4 +32,13 @@ describe('FeedbackButtons', () => {
     expect(fast.attributes('disabled')).toBeUndefined()
     expect(fast.find('[data-testid="cooldown"]').exists()).toBe(false)
   })
+
+  it('a pending signal only blocks its own button', async () => {
+    const wrapper = await mountSuspended(FeedbackButtons, { props: { sending: ['too_fast'] } })
+    expect(wrapper.find('[data-testid="feedback-too_fast"]').attributes('disabled')).toBeDefined()
+    const example = wrapper.find('[data-testid="feedback-need_example"]')
+    expect(example.attributes('disabled')).toBeUndefined()
+    await example.trigger('click')
+    expect(wrapper.emitted('send')).toEqual([['need_example']])
+  })
 })

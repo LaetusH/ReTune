@@ -29,3 +29,31 @@ test('a student clicks "Too fast" and the lecturer\'s presenter shows the count'
   await question.getByTestId('mark-answered').click()
   await expect(question.getByTestId('mark-answered')).toHaveCount(0)
 })
+
+test('quick taps on different buttons are all recorded', async ({ browser }) => {
+  const lecturer = await enterAs(browser, uniqueName('lec'), 'lecturer')
+  const code = await createCourse(lecturer, 'Rapid taps')
+  await lecturer.getByRole('button', { name: 'Start lecture' }).click()
+  await expect(lecturer).toHaveURL(/\/presenter$/)
+
+  const student = await enterAs(browser, uniqueName('stu'), 'student')
+  await student.getByLabel('Join code').fill(code)
+  await student.getByRole('button', { name: 'Join', exact: true }).click()
+  await student.getByRole('link', { name: 'Join live lecture' }).click()
+
+  // Slow the network a little so the first request is still in flight during the second tap.
+  await student.route('**/feedback', async (route) => {
+    await new Promise(r => setTimeout(r, 400))
+    await route.continue()
+  })
+  await student.getByTestId('feedback-too_fast').click()
+  await student.getByTestId('feedback-need_example').click()
+
+  await expect(lecturer.getByTestId('count-too_fast')).toHaveText('1')
+  await expect(lecturer.getByTestId('count-need_example')).toHaveText('1')
+
+  // Counts stay for the 2-minute window (they must not vanish after a few seconds).
+  await lecturer.waitForTimeout(5000)
+  await expect(lecturer.getByTestId('count-too_fast')).toHaveText('1')
+  await expect(lecturer.getByTestId('count-need_example')).toHaveText('1')
+})

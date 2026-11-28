@@ -27,6 +27,9 @@ export default defineEventHandler(async (event): Promise<FeedbackCreated> => {
     text: input.text,
     // The server is the source of truth for the current slide.
     slideIndex: lecture.currentSlide,
+    // Same clock as `serverTime` (/api/me), which the 2-minute window is measured against;
+    // the DB clock (e.g. a Docker VM) can drift from it.
+    createdAt: new Date(),
   })
   const [row] = await db.select().from(schema.feedbackEvents).where(eq(schema.feedbackEvents.id, eventId))
   const created = toFeedbackEvent(row!)

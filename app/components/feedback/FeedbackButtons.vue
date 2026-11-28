@@ -6,8 +6,8 @@ const props = defineProps<{
   /** Seconds remaining per signal; > 0 disables the button and shows a countdown. */
   cooldowns?: Partial<Record<FeedbackSignal, number>>
   disabled?: boolean
-  /** Signal currently being sent (shows a spinner). */
-  sending?: FeedbackSignal | 'question' | null
+  /** Types currently being sent (each shows a spinner). */
+  sending?: ReadonlyArray<FeedbackSignal | 'question'>
 }>()
 
 const emit = defineEmits<{
@@ -34,7 +34,7 @@ function remaining(type: FeedbackSignal) {
       variant="soft"
       size="xl"
       :disabled="disabled || remaining(type) > 0"
-      :loading="sending === type"
+      :loading="sending?.includes(type)"
       class="flex min-h-28 flex-col items-center justify-center gap-2 text-lg font-semibold"
       :data-testid="`feedback-${type}`"
       @click="emit('send', type)"

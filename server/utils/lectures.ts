@@ -47,6 +47,8 @@ export async function startLecture(courseId: string, input: { title?: string, de
       deckId: input.deckId ?? null,
       status: 'live',
       currentSlide: 0,
+      // App clock, not the DB clock: the presenter timer runs on server-aligned time.
+      startedAt: new Date(),
     })
   })
   const [lecture] = await useDb().select().from(schema.lectures).where(eq(schema.lectures.id, id))
