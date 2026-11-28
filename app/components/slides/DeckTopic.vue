@@ -15,7 +15,7 @@ async function analyse() {
   analysing.value = true
   try {
     const updated = await $fetch<DeckInfo>(`/api/decks/${props.deck.id}/topic`, { method: 'POST' })
-    if (updated.topic.status !== 'ready') {
+    if (updated.topic.status !== 'ready' && updated.topic.status !== 'no_text') {
       toast.add({ title: t(`slides.topic.status.${updated.topic.status}`), color: 'warning', icon: 'i-lucide-sparkles' })
     }
     emit('updated', updated)
@@ -40,11 +40,13 @@ async function analyse() {
         class="text-muted"
         data-testid="deck-topic-summary"
       >
-        <UIcon
-          name="i-lucide-sparkles"
-          class="mr-1 inline-block size-3.5 align-[-0.125em] text-primary"
-          :aria-label="t('slides.topic.label')"
-        />
+        <UTooltip :text="t('slides.topic.label')">
+          <UIcon
+            name="i-lucide-sparkles"
+            class="mr-1 inline-block size-3.5 align-[-0.125em] text-primary"
+            :aria-label="t('slides.topic.label')"
+          />
+        </UTooltip>
         {{ topic.summary }}
       </p>
       <ul
@@ -67,7 +69,24 @@ async function analyse() {
       </ul>
     </template>
     <div
-      v-else
+      v-if="topic.outdated && (topic.status === 'ready' || topic.status === 'no_text')"
+      class="flex flex-wrap items-center gap-2 text-muted"
+      data-testid="deck-topic-outdated"
+    >
+      <span>{{ t('slides.topic.outdated') }}</span>
+      <UButton
+        size="xs"
+        variant="soft"
+        icon="i-lucide-sparkles"
+        :loading="analysing"
+        data-testid="deck-topic-analyse"
+        @click="analyse"
+      >
+        {{ t('slides.topic.reanalyse') }}
+      </UButton>
+    </div>
+    <div
+      v-if="topic.status !== 'ready'"
       class="flex flex-wrap items-center gap-2 text-muted"
     >
       <span>{{ t(`slides.topic.status.${topic.status}`) }}</span>

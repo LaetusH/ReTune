@@ -8,6 +8,7 @@ import { upload, world } from '../fixtures/decks'
 describe('deck topics', async () => {
   await setupE2e({ ai: true })
   const mockUrl = inject('openRouterMockUrl')
+  const topicRequests = async () => (await mockRequests(mockUrl)).filter(r => r.response_format?.json_schema?.name === 'deck_topic')
   beforeEach(async () => {
     await resetDb()
     await clearMockRequests(mockUrl)
@@ -24,7 +25,7 @@ describe('deck topics', async () => {
     expect(res.body.topic.keywords[0]).toBe('Mock')
     expect(res.body.topic.keywords.filter((k: string) => k === 'Mock')).toHaveLength(1)
 
-    const [request] = await mockRequests(mockUrl)
+    const request = (await mockRequests(mockUrl)).find(r => r.response_format?.json_schema?.name === 'deck_topic')
     expect(request!.authorization).toBe('Bearer test-key')
     expect(request!.model).toBe('anthropic/claude-haiku-5.5')
     const prompt = request!.messages.find(m => m.role === 'user')!.content
@@ -42,7 +43,7 @@ describe('deck topics', async () => {
     const { owner, student, course } = await world()
     const failed = await upload(owner, course.id, await makePdf(2, { texts: [MOCK_FAIL] }))
     expect(failed.status).toBe(201)
-    expect(failed.body.topic).toEqual({ status: 'failed', summary: null, keywords: [] })
+    expect(failed.body.topic).toEqual({ status: 'failed', summary: null, keywords: [], outdated: false })
 
     const garbage = await upload(owner, course.id, await makePdf(1, { texts: [MOCK_GARBAGE] }))
     expect(garbage.body.topic.status).toBe('failed')
@@ -52,7 +53,7 @@ describe('deck topics', async () => {
     const retried = await owner.post(`/api/decks/${failed.body.id}/topic`)
     expect(retried.status).toBe(200)
     expect(retried.body.topic.status).toBe('failed')
-    expect(await mockRequests(mockUrl)).toHaveLength(3)
+    expect(await topicRequests()).toHaveLength(3)
   })
 
   it('reports PDFs without text', async () => {
@@ -60,6 +61,7 @@ describe('deck topics', async () => {
     // makePdf always draws the page number and "Slide i of n": below the threshold for one page.
     const res = await upload(owner, course.id, await makePdf(1))
     expect(res.body.topic.status).toBe('no_text')
-    expect(await mockRequests(mockUrl)).toHaveLength(0)
+    expect(res.body.proofread.status).toBe('pending')
+    expect(await topicRequests()).toHaveLength(0)
   })
 })

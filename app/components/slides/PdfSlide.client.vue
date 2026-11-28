@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist'
+import type { PageViewport, PDFDocumentProxy, PDFPageProxy, RenderTask } from 'pdfjs-dist'
+import type { TextItem } from 'pdfjs-dist/types/src/display/api'
+import type { LayoutTextItem } from '#shared/utils/pdfTextLayout'
+import { excerptRanges } from '#shared/utils/pdfTextLayout'
 
 const props = withDefaults(defineProps<{
   doc: PDFDocumentProxy | null
@@ -8,7 +11,9 @@ const props = withDefaults(defineProps<{
   fit?: 'contain'
   /** Dark placeholder styling (beamer). */
   dark?: boolean
-}>(), { fit: 'contain', dark: false })
+  /** Text to mark on the slide (first match), e.g. a proofreading excerpt. */
+  highlight?: string | null
+}>(), { fit: 'contain', dark: false, highlight: null })
 
 const { t } = useI18n()
 const container = useTemplateRef<HTMLDivElement>('container')
@@ -16,6 +21,30 @@ const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
 const size = reactive({ width: 0, height: 0 })
 /** 1-based page currently drawn on the canvas (exposed as `data-rendered` for tests). */
 const renderedPage = ref<number | null>(null)
+/** CSS size of the drawn canvas, for the highlight overlay. */
+const drawn = reactive({ width: 0, height: 0 })
+/** Highlight boxes in percent of the page. */
+const highlights = ref<Array<{ left: number, top: number, width: number, height: number }>>([])
+
+async function findHighlights(page: PDFPageProxy, viewport: PageViewport) {
+  if (!props.highlight) return []
+  const content = await page.getTextContent()
+  const items = content.items.filter((item): item is TextItem => 'str' in item)
+  return excerptRanges(items as LayoutTextItem[], props.highlight).map(({ item, from, to }) => {
+    const { transform, width } = items[item]!
+    const height = items[item]!.height || Math.hypot(transform[2], transform[3])
+    // Character widths vary: pad a little so the whole word is inside the box.
+    const pad = 0.15 * height
+    const [x1, y1] = viewport.convertToViewportPoint(transform[4] + from * width - pad, transform[5] + height)
+    const [x2, y2] = viewport.convertToViewportPoint(transform[4] + to * width + pad, transform[5] - 0.25 * height)
+    return {
+      left: (Math.min(x1!, x2!) / viewport.width) * 100,
+      top: (Math.min(y1!, y2!) / viewport.height) * 100,
+      width: (Math.abs(x2! - x1!) / viewport.width) * 100,
+      height: (Math.abs(y2! - y1!) / viewport.height) * 100,
+    }
+  })
+}
 
 const inRange = computed(() => !!props.doc && props.pageIndex >= 0 && props.pageIndex < props.doc.numPages)
 
@@ -58,7 +87,11 @@ async function render() {
   el.style.width = `${Math.floor(viewport.width / dpr)}px`
   el.style.height = `${Math.floor(viewport.height / dpr)}px`
   el.getContext('2d')?.drawImage(offscreen, 0, 0)
+  drawn.width = Math.floor(viewport.width / dpr)
+  drawn.height = Math.floor(viewport.height / dpr)
   renderedPage.value = pageNumber
+  const boxes = await findHighlights(page, base)
+  if (current === generation) highlights.value = boxes
 }
 
 function measure(el: Element) {
@@ -87,7 +120,7 @@ onBeforeUnmount(() => {
   task?.cancel()
 })
 
-watch(() => [props.doc, props.pageIndex, size.width, size.height] as const, () => {
+watch(() => [props.doc, props.pageIndex, props.highlight, size.width, size.height] as const, () => {
   render().catch(error => console.error('[PdfSlide] render failed', error))
 })
 </script>
@@ -107,6 +140,19 @@ watch(() => [props.doc, props.pageIndex, size.width, size.height] as const, () =
       :aria-label="t('slides.slideAlt', { n: pageIndex + 1 })"
       role="img"
     />
+    <div
+      v-if="inRange && highlights.length"
+      class="pointer-events-none absolute top-1/2 left-1/2 -translate-1/2"
+      :style="{ width: `${drawn.width}px`, height: `${drawn.height}px` }"
+    >
+      <div
+        v-for="(box, i) in highlights"
+        :key="i"
+        class="absolute rounded-sm bg-warning/25 ring-2 ring-warning"
+        data-testid="slide-highlight"
+        :style="{ left: `${box.left}%`, top: `${box.top}%`, width: `${box.width}%`, height: `${box.height}%` }"
+      />
+    </div>
     <div
       v-if="!inRange"
       class="text-center text-lg"

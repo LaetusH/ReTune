@@ -11,6 +11,13 @@ export async function upload(owner: Client, courseId: string, data: Uint8Array |
   return { status: res.status, body: await res.json().catch(() => null) }
 }
 
+/** Multipart `PUT /api/decks/:id/file` (replace the PDF) as `user`. */
+export async function replaceFile(user: Client, deckId: string, data: Uint8Array | string) {
+  const form = new FormData()
+  form.append('file', new Blob([data as BlobPart], { type: 'application/pdf' }), 'fixed.pdf')
+  return user.request('PUT', `/api/decks/${deckId}/file`, undefined, { body: form })
+}
+
 /** A lecturer with a course "Graphics" and one enrolled student. */
 export async function world() {
   const ownerCookie = await createSession(uniqueName('own'), 'lecturer')

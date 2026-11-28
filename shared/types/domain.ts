@@ -18,10 +18,53 @@ export type FeedbackType = typeof FEEDBACK_TYPES[number]
 export const DECK_TOPIC_STATUSES = ['ready', 'no_text', 'failed', 'disabled'] as const
 export type DeckTopicStatus = typeof DECK_TOPIC_STATUSES[number]
 
+/**
+ * AI proofreading of a deck (runs in the background after upload): `unchecked` (uploaded before
+ * proofreading existed), `pending` while it runs, `ready` (issues stored, possibly none), `no_text`,
+ * `failed` (can be retried), `disabled` (no API key).
+ */
+export const DECK_PROOFREAD_STATUSES = ['unchecked', 'pending', 'ready', 'no_text', 'failed', 'disabled'] as const
+export type DeckProofreadStatus = typeof DECK_PROOFREAD_STATUSES[number]
+
+/** `typo`: spelling, typing, grammar and other obvious mistakes. `content`: mistakes in substance (shown less prominently). */
+export const DECK_ISSUE_KINDS = ['typo', 'content'] as const
+export type DeckIssueKind = typeof DECK_ISSUE_KINDS[number]
+
+export const IGNORE_SCOPES = ['deck', 'course'] as const
+export type IgnoreScope = typeof IGNORE_SCOPES[number]
+
+export interface DeckProofread {
+  status: DeckProofreadStatus
+  /** Open (not ignored) issues per kind. */
+  typos: number
+  contentNotes: number
+  /** The current file was checked (or is being checked): another check would find nothing new. */
+  current: boolean
+}
+
+/** A possible mistake on a slide. Nothing is changed in the PDF: the lecturer fixes the source and uploads a new version. */
+export interface DeckIssue {
+  id: string
+  /** 0-based. */
+  slideIndex: number
+  kind: DeckIssueKind
+  /** The wrong text as it appears on the slide. */
+  excerpt: string
+  /** Replacement for `excerpt`; null if there is no simple one. */
+  suggestion: string | null
+  explanation: string | null
+  /** Ignored by the lecturer (false positive). Kept ignored across re-checks. */
+  ignored: boolean
+  /** Ignored because the excerpt is an ignored term of the course (applies to all its decks). */
+  ignoredInCourse: boolean
+}
+
 export interface DeckTopic {
   status: DeckTopicStatus
   summary: string | null
   keywords: string[]
+  /** Analysed for an earlier version of the file (a corrected version was uploaded since). */
+  outdated: boolean
 }
 
 /**
@@ -64,6 +107,11 @@ export interface DeckInfo {
   pageCount: number
   sizeBytes: number
   topic: DeckTopic
+  proofread: DeckProofread
+  /** Incremented when the file is replaced; part of the file URL so caches see the new version. */
+  revision: number
+  /** Shown in a lecture at least once: the file can no longer be replaced (questions refer to its slides). */
+  used: boolean
   createdAt: string
 }
 

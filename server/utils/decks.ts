@@ -1,3 +1,4 @@
+import type { H3Event } from 'h3'
 import { PDFDocument } from 'pdf-lib'
 
 const PDF_MAGIC = '%PDF-'
@@ -29,4 +30,29 @@ export function deckTitle(title: string | undefined, filename: string | undefine
   const fromForm = title?.trim()
   const fromFile = filename?.replace(/\.pdf$/i, '').trim()
   return (fromForm || fromFile || 'Slides').slice(0, DECK_TITLE_MAX)
+}
+
+/** Room for multipart boundaries and the title field on top of the file itself. */
+const MULTIPART_OVERHEAD = 64 * 1024
+
+/** Reads and checks a multipart PDF upload (field `file`, optional `title`): size, PDF magic, page count. */
+export async function readPdfUpload(event: H3Event) {
+  const { maxUploadBytes } = serverConfig()
+  // Reject early from the header, before reading the body.
+  const declared = Number(getRequestHeader(event, 'content-length') ?? 0)
+  if (declared > maxUploadBytes + MULTIPART_OVERHEAD) {
+    throw apiError(413, 'file_too_large', `Upload exceeds ${maxUploadBytes} bytes`)
+  }
+
+  const parts = await readMultipartFormData(event)
+  const file = parts?.find(p => p.name === 'file' && p.filename !== undefined)
+  if (!file) throw apiError(400, 'invalid_file', 'Missing file field')
+  // Check again on the actual buffer.
+  if (file.data.length > maxUploadBytes) throw apiError(413, 'file_too_large', `Upload exceeds ${maxUploadBytes} bytes`)
+
+  const pageCount = await pdfPageCount(file.data)
+  if (pageCount === null) throw apiError(400, 'invalid_file', 'Not a valid PDF')
+
+  const title = parts?.find(p => p.name === 'title' && p.filename === undefined)?.data.toString('utf8')
+  return { data: file.data, filename: file.filename, title, pageCount }
 }

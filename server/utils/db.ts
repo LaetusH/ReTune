@@ -34,3 +34,31 @@ export function setDbReady(promise: Promise<void>) {
 export function whenDbReady() {
   return ready
 }
+
+/**
+ * MariaDB asks to restart a transaction on a deadlock, or (11.8, `innodb_snapshot_isolation`) when a
+ * row it locks changed after its read snapshot, e.g. a deck updated by a background check while a
+ * lecture referencing it is inserted.
+ */
+const RETRYABLE_TX_ERRORS = new Set(['ER_LOCK_DEADLOCK', 'ER_CHECKREAD'])
+
+export function isRetryableTxError(error: unknown) {
+  for (let e = error as { code?: string, cause?: unknown } | undefined; e; e = e.cause as typeof e) {
+    if (e.code && RETRYABLE_TX_ERRORS.has(e.code)) return true
+  }
+  return false
+}
+
+type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0]
+
+/** `useDb().transaction(fn)`, restarted (up to `attempts` times) on retryable errors. */
+export async function retryTransaction<T>(fn: (tx: Transaction) => Promise<T>, attempts = 3): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await useDb().transaction(fn)
+    }
+    catch (error) {
+      if (attempt >= attempts || !isRetryableTxError(error)) throw error
+    }
+  }
+}

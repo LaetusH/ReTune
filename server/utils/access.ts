@@ -76,9 +76,9 @@ export async function requireLectureAccess(event: H3Event, lectureId: string, mo
 export async function canSubscribe(user: Pick<User, 'id'>, topic: string) {
   const parsed = parseTopic(topic)
   if (!parsed) return false
-  if (parsed.kind === 'course') {
+  if (parsed.kind === 'course' || parsed.kind === 'courseDecks') {
     const access = await getCourseAccess(user, parsed.id)
-    return !!access && allows(access, 'member')
+    return !!access && allows(access, parsed.kind === 'course' ? 'member' : 'owner')
   }
   const access = await getLectureAccess(user, parsed.id)
   if (!access) return false

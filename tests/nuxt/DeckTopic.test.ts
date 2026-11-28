@@ -4,12 +4,15 @@ import { flushPromises } from '@vue/test-utils'
 import type { DeckInfo, DeckTopic as Topic } from '#shared/types/domain'
 import DeckTopic from '~/components/slides/DeckTopic.vue'
 
-const deck = (topic: Topic): DeckInfo => ({
+const deck = (topic: Omit<Topic, 'outdated'> & { outdated?: boolean }): DeckInfo => ({
   id: '01ARZ3NDEKTSV4RRFFQ69G5FAV',
   title: 'Week 1',
   pageCount: 3,
   sizeBytes: 1000,
-  topic,
+  topic: { outdated: false, ...topic },
+  proofread: { status: 'ready', typos: 0, contentNotes: 0, current: true },
+  revision: 1,
+  used: false,
   createdAt: '2026-01-01T00:00:00.000Z',
 })
 
@@ -38,5 +41,16 @@ describe('DeckTopic', () => {
     await wrapper.find('[data-testid="deck-topic-analyse"]').trigger('click')
     await flushPromises()
     expect(wrapper.emitted('updated')?.[0]).toEqual([analysed])
+  })
+
+  it('offers to re-analyse a topic analysed for an earlier version', async () => {
+    const outdated = deck({ status: 'ready', summary: 'Old summary.', keywords: [], outdated: true })
+    const fresh = deck({ status: 'ready', summary: 'New summary.', keywords: [] })
+    registerEndpoint(`/api/decks/${outdated.id}/topic`, { method: 'POST', handler: () => fresh })
+    const wrapper = await mountSuspended(DeckTopic, { props: { deck: outdated } })
+    expect(wrapper.find('[data-testid="deck-topic-outdated"]').text()).toContain('Analysed for an earlier version')
+    await wrapper.find('[data-testid="deck-topic-analyse"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.emitted('updated')?.[0]).toEqual([fresh])
   })
 })

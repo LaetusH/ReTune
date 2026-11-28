@@ -80,6 +80,8 @@ describe('realtime topics and messages', () => {
     expect(parseTopic(topics.course(ID))).toEqual({ kind: 'course', id: ID })
     expect(parseTopic(topics.lectureFeedback(ID))).toEqual({ kind: 'lectureFeedback', id: ID })
     expect(parseTopic(topics.lectureSlides(ID))).toEqual({ kind: 'lectureSlides', id: ID })
+    expect(parseTopic(topics.courseDecks(ID))).toEqual({ kind: 'courseDecks', id: ID })
+    expect(parseTopic(`course:${ID}:other`)).toBeNull()
     expect(parseTopic('course:nope')).toBeNull()
     expect(parseTopic(`lecture:${ID}:other`)).toBeNull()
   })

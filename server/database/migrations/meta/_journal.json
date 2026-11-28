@@ -29,6 +29,27 @@
       "when": 1795885329973,
       "tag": "0003_administrative_questions",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1795888026915,
+      "tag": "0004_deck_proofreading",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1795893520832,
+      "tag": "0005_deck_usage_ignored_terms",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1795895273140,
+      "tag": "0006_proofread_revision",
+      "breakpoints": true
     }
   ]
 }

@@ -6,14 +6,16 @@ defineProps<{
   /** Show a "Present" button per deck (presenter deck picker). */
   selectable?: boolean
   selectedId?: string | null
-  /** Show delete buttons. */
+  /** Show delete and "upload corrected version" buttons. */
   deletable?: boolean
+  /** Show the proofreading results (course page, before the lecture). */
+  proofread?: boolean
 }>()
 
 const emit = defineEmits<{
   select: [deckId: string]
   deleted: [deckId: string]
-  /** The topic analysis was re-run. */
+  /** The topic analysis or proofreading was re-run, an issue ignored, or the file replaced. */
   updated: [deck: DeckInfo]
 }>()
 
@@ -81,19 +83,35 @@ async function remove(deck: DeckInfo) {
             >
               {{ selectedId === deck.id ? t('slides.presenting') : t('slides.present') }}
             </UButton>
-            <UButton
-              v-if="deletable"
-              size="sm"
-              color="error"
-              variant="ghost"
-              icon="i-lucide-trash-2"
-              :loading="deleting === deck.id"
-              :aria-label="t('common.delete')"
-              @click="remove(deck)"
+            <SlidesDeckReplace
+              v-if="deletable && !deck.used"
+              :deck="deck"
+              compact
+              @replaced="emit('updated', $event)"
             />
+            <UTooltip
+              v-if="deletable"
+              :text="t('slides.deleteDeck')"
+            >
+              <UButton
+                size="sm"
+                color="error"
+                variant="ghost"
+                icon="i-lucide-trash-2"
+                :loading="deleting === deck.id"
+                :aria-label="t('slides.deleteDeck')"
+                @click="remove(deck)"
+              />
+            </UTooltip>
           </div>
         </div>
         <SlidesDeckTopic
+          class="pl-8"
+          :deck="deck"
+          @updated="emit('updated', $event)"
+        />
+        <SlidesDeckProofread
+          v-if="proofread"
           class="pl-8"
           :deck="deck"
           @updated="emit('updated', $event)"
