@@ -9,11 +9,21 @@ const props = defineProps<{ examples: FeedbackEvent[] }>()
 const emit = defineEmits<{ answer: [eventId: string] }>()
 const { t } = useI18n()
 const showGenerated = ref(false)
+const showAnswered = ref(false)
 
-/** Open requests first (oldest first), answered ones after. */
-const escalated = computed(() => props.examples
-  .filter(e => e.example?.status === 'escalated')
-  .sort((a, b) => (!a.answeredAt !== !b.answeredAt ? (a.answeredAt ? 1 : -1) : a.createdAt.localeCompare(b.createdAt))))
+const requests = computed(() => props.examples.filter(e => e.example?.status === 'escalated'))
+/** Open requests, newest on top. */
+const escalated = computed(() => requests.value
+  .filter(e => !e.answeredAt)
+  .sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
+/** Answered requests are folded away, newest answered on top. */
+const answered = computed(() => requests.value
+  .filter(e => e.answeredAt)
+  .sort((a, b) => b.answeredAt!.localeCompare(a.answeredAt!)))
+const requestGroups = computed(() => [
+  { key: 'open', items: escalated.value },
+  ...(answered.value.length ? [{ key: 'answered', items: showAnswered.value ? answered.value : [] }] : []),
+])
 
 interface Generated {
   key: string
@@ -25,10 +35,10 @@ interface Generated {
   count: number
 }
 
-/** Students on the same slide share an example: show it once with a count. */
+/** Students on the same slide share an example: show it once with a count, newest on top. */
 const generated = computed(() => {
   const byKey = new Map<string, Generated>()
-  for (const e of props.examples) {
+  for (const e of [...props.examples].reverse()) {
     if (e.example?.status !== 'ready' || !e.example.text || !e.example.source) continue
     const key = `${e.slideIndex}:${e.example.text}`
     const item = byKey.get(key)
@@ -41,59 +51,79 @@ const generated = computed(() => {
 
 <template>
   <section
-    v-if="escalated.length || generated.length"
+    v-if="requests.length || generated.length"
     data-testid="example-requests"
   >
     <h3 class="mb-2 flex items-center gap-2 font-semibold">
       <UIcon :name="FEEDBACK_ICONS.need_example" />
       {{ t('feedback.examples.title') }}
     </h3>
-    <ul
-      v-if="escalated.length"
-      class="space-y-2"
+    <template
+      v-for="group in requestGroups"
+      :key="group.key"
     >
-      <li
-        v-for="request in escalated"
-        :key="request.id"
-        class="rounded-lg border border-default p-3"
-        :class="{ 'opacity-50': request.answeredAt }"
-        data-testid="example-request"
+      <UButton
+        v-if="group.key === 'answered'"
+        class="mt-2"
+        size="xs"
+        color="neutral"
+        variant="ghost"
+        :icon="showAnswered ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
+        :aria-expanded="showAnswered"
+        data-testid="toggle-answered"
+        @click="showAnswered = !showAnswered"
       >
-        <p>{{ t('feedback.examples.requested') }}</p>
-        <p
-          v-if="request.example?.reason"
-          class="mt-1 text-xs text-error"
-          data-testid="example-request-reason"
+        {{ t('feedback.questions.answeredCount', { n: answered.length }) }}
+      </UButton>
+      <ul
+        v-if="group.items.length"
+        class="space-y-2"
+        :class="{ 'mt-2': group.key === 'answered' }"
+        :data-testid="group.key === 'answered' ? 'answered-requests' : undefined"
+      >
+        <li
+          v-for="request in group.items"
+          :key="request.id"
+          class="rounded-lg border border-default p-3"
+          :class="{ 'opacity-50': request.answeredAt }"
+          data-testid="example-request"
         >
-          {{ t(`feedback.examples.reasons.${request.example.reason}`) }}
-        </p>
-        <div class="mt-2 flex items-center justify-between gap-2 text-xs text-muted">
-          <span>
-            {{ $d(new Date(request.createdAt), 'time') }}
-            <template v-if="request.slideIndex !== null">
-              · {{ t('feedback.questions.onSlide', { n: request.slideIndex + 1 }) }}
-            </template>
-          </span>
-          <UButton
-            v-if="!request.answeredAt"
-            size="xs"
-            variant="soft"
-            icon="i-lucide-check"
-            data-testid="mark-answered"
-            @click="emit('answer', request.id)"
+          <p>{{ t('feedback.examples.requested') }}</p>
+          <p
+            v-if="request.example?.reason"
+            class="mt-1 text-xs text-error"
+            data-testid="example-request-reason"
           >
-            {{ t('feedback.questions.markAnswered') }}
-          </UButton>
-          <span
-            v-else
-            class="flex items-center gap-1"
-          >
-            <UIcon name="i-lucide-check-check" />
-            {{ t('feedback.questions.answered') }}
-          </span>
-        </div>
-      </li>
-    </ul>
+            {{ t(`feedback.examples.reasons.${request.example.reason}`) }}
+          </p>
+          <div class="mt-2 flex items-center justify-between gap-2 text-xs text-muted">
+            <span>
+              {{ $d(new Date(request.createdAt), 'time') }}
+              <template v-if="request.slideIndex !== null">
+                · {{ t('feedback.questions.onSlide', { n: request.slideIndex + 1 }) }}
+              </template>
+            </span>
+            <UButton
+              v-if="!request.answeredAt"
+              size="xs"
+              variant="soft"
+              icon="i-lucide-check"
+              data-testid="mark-answered"
+              @click="emit('answer', request.id)"
+            >
+              {{ t('feedback.questions.markAnswered') }}
+            </UButton>
+            <span
+              v-else
+              class="flex items-center gap-1"
+            >
+              <UIcon name="i-lucide-check-check" />
+              {{ t('feedback.questions.answered') }}
+            </span>
+          </div>
+        </li>
+      </ul>
+    </template>
 
     <UButton
       v-if="generated.length"

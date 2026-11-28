@@ -38,7 +38,7 @@ const texts = (wrapper: { findAll: (selector: string) => Array<{ find: (s: strin
 describe('QuestionList', () => {
   it('shows on-topic and administrative questions by default (and pending ones after the timeout)', async () => {
     const wrapper = await mountSuspended(QuestionList, { props: { questions, now: NOW } })
-    expect(texts(wrapper)).toEqual(['What is a monad?', 'Stuck in pending', 'When is the exam?'])
+    expect(texts(wrapper)).toEqual(['Stuck in pending', 'What is a monad?', 'When is the exam?'])
     expect(wrapper.text()).toContain('On-topic (2)')
     const administrative = wrapper.find('[data-testid="questions-administrative"]')
     expect(administrative.text()).toContain('Administrative (1)')
@@ -51,13 +51,32 @@ describe('QuestionList', () => {
   it('shows all questions grouped by category when toggled', async () => {
     const wrapper = await mountSuspended(QuestionList, { props: { questions, now: NOW } })
     await wrapper.find('[data-testid="toggle-filtered"]').trigger('click')
-    expect(texts(wrapper)).toEqual(['What is a monad?', 'Stuck in pending', 'Checking this one', 'When is the exam?', 'Pizza later?', 'lol meme'])
+    expect(texts(wrapper)).toEqual(['Stuck in pending', 'What is a monad?', 'Checking this one', 'When is the exam?', 'Pizza later?', 'lol meme'])
     expect(wrapper.find('[data-testid="questions-low_value"]').text()).toContain('Low value (1)')
     const spam = wrapper.find('[data-testid="questions-spam"]')
     expect(spam.text()).toContain('Spam & memes (1)')
     expect(spam.find('[data-testid="moderation-note"]').text()).toBe('AI: Meme')
     expect(wrapper.find('[data-visibility="pending"]').text()).toContain('Checking…')
     expect(wrapper.find('[data-testid="toggle-filtered"]').text()).toBe('Hide filtered')
+  })
+
+  it('lists the newest questions on top and folds answered ones away', async () => {
+    const answeredAt = new Date(NOW).toISOString()
+    const list = [
+      question('Older question', 'useful', { createdAt: new Date(NOW - 60_000).toISOString() }),
+      question('Newer question', 'useful', { createdAt: new Date(NOW - 10_000).toISOString() }),
+      question('Done on-topic', 'useful', { answeredAt }),
+      question('Done administrative', 'administrative', { answeredAt }),
+    ]
+    const wrapper = await mountSuspended(QuestionList, { props: { questions: list, now: NOW } })
+    expect(texts(wrapper)).toEqual(['Newer question', 'Older question'])
+    expect(wrapper.find('[data-testid="questions-administrative"]').exists()).toBe(false)
+
+    const toggle = wrapper.find('[data-testid="toggle-answered"]')
+    expect(toggle.text()).toBe('Answered (2)')
+    await toggle.trigger('click')
+    const answered = wrapper.findAll('[data-testid="questions-answered"] [data-testid="question"]').map(item => item.find('p').text())
+    expect(answered.sort()).toEqual(['Done administrative', 'Done on-topic'])
   })
 
   it('hides the toggle and section headings when nothing is filtered or administrative', async () => {
@@ -82,7 +101,7 @@ describe('QuestionList', () => {
     await administrative.find('[data-testid="moderate-useful"]').trigger('click')
 
     expect(wrapper.emitted('moderate')).toEqual([
-      [questions[0]!.id, 'spam'],
+      [questions[2]!.id, 'spam'],
       [questions[4]!.id, 'useful'],
       [questions[5]!.id, 'useful'],
     ])

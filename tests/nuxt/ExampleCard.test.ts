@@ -108,11 +108,18 @@ describe('ExampleRequests', () => {
     const open = request(escalated)
     const wrapper = await mountSuspended(ExampleRequests, { props: { examples: [open, request(escalated, { answeredAt: new Date(NOW).toISOString() })] } })
     const items = wrapper.findAll('[data-testid="example-request"]')
-    expect(items).toHaveLength(2)
+    expect(items).toHaveLength(1)
     expect(items[0]!.text()).toContain('slide 4')
-    expect(items[1]!.find('[data-testid="mark-answered"]').exists()).toBe(false)
     await items[0]!.find('[data-testid="mark-answered"]').trigger('click')
     expect(wrapper.emitted('answer')).toEqual([[open.id]])
+
+    // The answered request is folded away until expanded.
+    const toggle = wrapper.find('[data-testid="toggle-answered"]')
+    expect(toggle.text()).toBe('Answered (1)')
+    await toggle.trigger('click')
+    const answered = wrapper.findAll('[data-testid="answered-requests"] [data-testid="example-request"]')
+    expect(answered).toHaveLength(1)
+    expect(answered[0]!.find('[data-testid="mark-answered"]').exists()).toBe(false)
   })
 
   it('shows generated examples once per slide with a count', async () => {

@@ -256,6 +256,7 @@
       "onSlide": "slide {n}",
       "markAnswered": "Mark answered",
       "answered": "Answered",
+      "answeredCount": "Answered ({n})",
       "showAll": "Show all ({n} hidden)",
       "hideFiltered": "Hide filtered",
       "checking": "Checking…",

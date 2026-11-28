@@ -47,16 +47,19 @@ describe('FeedbackPanel', () => {
     expect(wrapper.text()).toContain('slide 5')
   })
 
-  it('lists open questions first and emits answer', async () => {
+  it('folds answered questions away and emits answer', async () => {
     const wrapper = await mountSuspended(FeedbackPanel, {
       props: { aggregate: aggregate(events, NOW), questions, now: NOW },
     })
     const items = wrapper.findAll('[data-testid="question"]')
+    expect(items).toHaveLength(1)
     expect(items[0]!.text()).toContain('What is a monad?')
-    expect(items[1]!.text()).toContain('Old one')
-    expect(items[1]!.find('[data-testid="mark-answered"]').exists()).toBe(false)
-
     await items[0]!.find('[data-testid="mark-answered"]').trigger('click')
     expect(wrapper.emitted('answer')).toEqual([[questions[0]!.id]])
+
+    await wrapper.find('[data-testid="toggle-answered"]').trigger('click')
+    const answered = wrapper.find('[data-testid="questions-answered"] [data-testid="question"]')
+    expect(answered.text()).toContain('Old one')
+    expect(answered.find('[data-testid="mark-answered"]').exists()).toBe(false)
   })
 })

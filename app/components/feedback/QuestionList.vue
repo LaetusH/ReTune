@@ -15,11 +15,11 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const showAll = ref(false)
+const showAnswered = ref(false)
 
-/** Open questions first (oldest first), answered ones after. */
-function byOpenThenAge(a: FeedbackEvent, b: FeedbackEvent) {
-  if (!a.answeredAt !== !b.answeredAt) return a.answeredAt ? 1 : -1
-  return a.createdAt.localeCompare(b.createdAt)
+/** Newest on top. */
+function byNewest(a: FeedbackEvent, b: FeedbackEvent) {
+  return b.createdAt.localeCompare(a.createdAt)
 }
 
 interface Item {
@@ -29,7 +29,7 @@ interface Item {
 
 const groups = computed(() => {
   const result: Record<QuestionVisibility, Item[]> = { visible: [], administrative: [], pending: [], low_value: [], spam: [] }
-  for (const question of [...props.questions].sort(byOpenThenAge)) {
+  for (const question of [...props.questions].sort(byNewest)) {
     const visibility = questionVisibility(question, props.now)
     result[visibility].push({ question, visibility })
   }
@@ -37,14 +37,23 @@ const groups = computed(() => {
 })
 
 const hiddenCount = computed(() => groups.value.pending.length + groups.value.low_value.length + groups.value.spam.length)
+const isOpen = (item: Item) => !item.question.answeredAt
 /** Pending questions join the main list (marked) when showing all. */
-const main = computed(() => (showAll.value ? [...groups.value.visible, ...groups.value.pending] : groups.value.visible))
+const shownMain = computed(() => (showAll.value ? [...groups.value.visible, ...groups.value.pending] : groups.value.visible))
+const main = computed(() => shownMain.value.filter(isOpen))
 
 /** Administrative questions are never hidden; low value and spam only with "show all". */
-const sections = computed(() => (showAll.value ? ['administrative', 'low_value', 'spam'] as const : ['administrative'] as const)
-  .map(category => ({ category, items: groups.value[category] }))
+const shownSections = computed(() => (showAll.value ? ['administrative', 'low_value', 'spam'] as const : ['administrative'] as const)
+  .map(category => ({ category, items: groups.value[category] })))
+const sections = computed(() => shownSections.value
+  .map(section => ({ ...section, items: section.items.filter(isOpen) }))
   .filter(section => section.items.length))
-const hasAdministrative = computed(() => groups.value.administrative.length > 0)
+const hasAdministrative = computed(() => groups.value.administrative.some(isOpen))
+
+/** Answered questions are folded away at the bottom, newest answered on top. */
+const answered = computed(() => [...shownMain.value, ...shownSections.value.flatMap(section => section.items)]
+  .filter(item => item.question.answeredAt)
+  .sort((a, b) => b.question.answeredAt!.localeCompare(a.question.answeredAt!)))
 </script>
 
 <template>
@@ -68,7 +77,7 @@ const hasAdministrative = computed(() => groups.value.administrative.length > 0)
       </UButton>
     </div>
     <p
-      v-if="!main.length && !hasAdministrative"
+      v-if="!main.length && !hasAdministrative && !answered.length"
       class="text-sm text-muted"
     >
       {{ t('feedback.questions.empty') }}
@@ -107,6 +116,36 @@ const hasAdministrative = computed(() => groups.value.administrative.length > 0)
       <ul class="space-y-2">
         <FeedbackQuestionItem
           v-for="item in section.items"
+          :key="item.question.id"
+          :question="item.question"
+          :visibility="item.visibility"
+          @answer="emit('answer', $event)"
+          @moderate="(id, category) => emit('moderate', id, category)"
+        />
+      </ul>
+    </section>
+    <section
+      v-if="answered.length"
+      class="mt-4"
+      data-testid="questions-answered"
+    >
+      <UButton
+        size="xs"
+        color="neutral"
+        variant="ghost"
+        :icon="showAnswered ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
+        :aria-expanded="showAnswered"
+        data-testid="toggle-answered"
+        @click="showAnswered = !showAnswered"
+      >
+        {{ t('feedback.questions.answeredCount', { n: answered.length }) }}
+      </UButton>
+      <ul
+        v-if="showAnswered"
+        class="mt-2 space-y-2"
+      >
+        <FeedbackQuestionItem
+          v-for="item in answered"
           :key="item.question.id"
           :question="item.question"
           :visibility="item.visibility"
