@@ -1,10 +1,14 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
 import { defineVitestProject } from '@nuxt/test-utils/config'
+
+const sharedDir = fileURLToPath(new URL('./shared', import.meta.url))
 
 export default defineConfig({
   test: {
     projects: [
       {
+        resolve: { alias: { '#shared': sharedDir } },
         test: {
           name: 'unit',
           include: ['tests/unit/**/*.test.ts'],
@@ -24,6 +28,7 @@ export default defineConfig({
         },
       }),
       {
+        resolve: { alias: { '#shared': sharedDir } },
         test: {
           name: 'e2e',
           include: ['tests/e2e/**/*.test.ts'],

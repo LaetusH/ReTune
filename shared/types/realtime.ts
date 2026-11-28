@@ -1,0 +1,79 @@
+import { z } from 'zod'
+import { FEEDBACK_TYPES } from './domain'
+
+/* ---------- Topics ---------- */
+
+export const topics = {
+  /** Owner or enrolled. Carries `lecture.started`, `lecture.ended`. */
+  course: (courseId: string) => `course:${courseId}` as const,
+  /** Course owner only. Carries `feedback.created`, `question.answered`. */
+  lectureFeedback: (lectureId: string) => `lecture:${lectureId}:feedback` as const,
+  /** Owner and enrolled. Carries `slide.changed`, `deck.changed`, `lecture.ended`. */
+  lectureSlides: (lectureId: string) => `lecture:${lectureId}:slides` as const,
+}
+
+export type ParsedTopic
+  = | { kind: 'course', id: string }
+    | { kind: 'lectureFeedback', id: string }
+    | { kind: 'lectureSlides', id: string }
+
+const ULID = '[0-9A-HJKMNP-TV-Z]{26}'
+const COURSE_TOPIC = new RegExp(`^course:(${ULID})$`, 'i')
+const LECTURE_TOPIC = new RegExp(`^lecture:(${ULID}):(feedback|slides)$`, 'i')
+
+export function parseTopic(topic: string): ParsedTopic | null {
+  const course = COURSE_TOPIC.exec(topic)
+  if (course) return { kind: 'course', id: course[1]! }
+  const lecture = LECTURE_TOPIC.exec(topic)
+  if (lecture) return { kind: lecture[2] === 'feedback' ? 'lectureFeedback' : 'lectureSlides', id: lecture[1]! }
+  return null
+}
+
+/* ---------- Server → client messages ---------- */
+
+const deckInfoSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  pageCount: z.number().int(),
+  sizeBytes: z.number().int(),
+  createdAt: z.string(),
+})
+
+const feedbackEventSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
+  type: z.enum(FEEDBACK_TYPES),
+  slideIndex: z.number().int().nullable(),
+  text: z.string().nullable(),
+  answeredAt: z.string().nullable(),
+  createdAt: z.string(),
+})
+
+export const realtimeMessageSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('lecture.started'), courseId: z.string(), lectureId: z.string() }),
+  z.object({ type: z.literal('lecture.ended'), courseId: z.string(), lectureId: z.string() }),
+  z.object({ type: z.literal('feedback.created'), lectureId: z.string(), event: feedbackEventSchema }),
+  z.object({ type: z.literal('question.answered'), lectureId: z.string(), eventId: z.string(), answeredAt: z.string() }),
+  z.object({ type: z.literal('slide.changed'), lectureId: z.string(), index: z.number().int() }),
+  z.object({ type: z.literal('deck.changed'), lectureId: z.string(), deck: deckInfoSchema.nullable(), index: z.number().int() }),
+])
+
+export type RealtimeMessage = z.infer<typeof realtimeMessageSchema>
+export type RealtimeMessageType = RealtimeMessage['type']
+export type RealtimeMessageOf<T extends RealtimeMessageType> = Extract<RealtimeMessage, { type: T }>
+
+/** What actually goes over the wire from the server. */
+export const serverFrameSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('event'), topic: z.string(), message: realtimeMessageSchema }),
+  z.object({ kind: z.literal('subscribed'), topic: z.string() }),
+  z.object({ kind: z.literal('error'), topic: z.string().optional(), code: z.string() }),
+])
+export type ServerFrame = z.infer<typeof serverFrameSchema>
+
+/* ---------- Client → server messages (subscribe/unsubscribe only) ---------- */
+
+export const clientFrameSchema = z.object({
+  type: z.enum(['subscribe', 'unsubscribe']),
+  topic: z.string().max(100),
+})
+export type ClientFrame = z.infer<typeof clientFrameSchema>

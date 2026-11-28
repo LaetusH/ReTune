@@ -2,6 +2,7 @@ import type { H3Event } from 'h3'
 import type { User } from '#auth-utils'
 import { and, eq } from 'drizzle-orm'
 import type { CourseRow, LectureRow } from '../database/schema'
+import { parseTopic } from '../../shared/types/realtime'
 
 export interface CourseAccess {
   course: CourseRow
@@ -69,4 +70,17 @@ export async function requireLectureAccess(event: H3Event, lectureId: string, mo
   const access = await getLectureAccess(user, lectureId)
   if (!access || !allows(access, mode)) deny(!!access, 'Lecture')
   return { user, ...access }
+}
+
+/** WebSocket topic authorisation, see `shared/types/realtime.ts` for the topic list. */
+export async function canSubscribe(user: Pick<User, 'id'>, topic: string) {
+  const parsed = parseTopic(topic)
+  if (!parsed) return false
+  if (parsed.kind === 'course') {
+    const access = await getCourseAccess(user, parsed.id)
+    return !!access && allows(access, 'member')
+  }
+  const access = await getLectureAccess(user, parsed.id)
+  if (!access) return false
+  return allows(access, parsed.kind === 'lectureFeedback' ? 'owner' : 'member')
 }

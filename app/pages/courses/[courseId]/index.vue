@@ -1,11 +1,16 @@
 <script setup lang="ts">
-import type { CourseDetail } from '#shared/types/domain'
+import type { CourseDetail, LectureState } from '#shared/types/domain'
 
 const { t } = useI18n()
 const route = useRoute()
 const courseId = computed(() => String(route.params.courseId))
 
-const { data: course, error } = await useFetch<CourseDetail>(() => `/api/courses/${courseId.value}`)
+const { data: course, error, refresh } = await useFetch<CourseDetail>(() => `/api/courses/${courseId.value}`, { deep: true })
+useLiveCourses(computed(() => (course.value ? [course.value] : [])), refresh)
+
+async function onStarted(lecture: LectureState) {
+  await navigateTo(`/lectures/${lecture.id}/presenter`)
+}
 const apiError = useApiError()
 
 useHead({ title: () => course.value?.title ?? t('course.title') })
@@ -44,6 +49,20 @@ useHead({ title: () => course.value?.title ?? t('course.title') })
       <template v-if="course.isOwner">
         <div class="grid gap-6 lg:grid-cols-2">
           <UCard>
+            <template #header>
+              <h2 class="font-semibold">
+                {{ course.liveLecture ? t('lecture.liveNowOwner') : t('lecture.startTitle') }}
+              </h2>
+            </template>
+            <LectureControls
+              :course-id="course.id"
+              :live-lecture="course.liveLecture"
+              :decks="course.decks"
+              @started="onStarted"
+              @ended="refresh()"
+            />
+          </UCard>
+          <UCard>
             <CourseJoinCodeDisplay :code="course.joinCode!" />
             <p class="mt-4 text-sm text-muted">
               {{ t('course.studentCount', { n: course.studentCount ?? 0 }, course.studentCount ?? 0) }}
@@ -70,7 +89,10 @@ useHead({ title: () => course.value?.title ?? t('course.title') })
               :key="lecture.id"
               class="flex items-center justify-between gap-3 px-4 py-3"
             >
-              <span class="truncate">{{ lecture.title || t('lecture.untitled') }}</span>
+              <span class="flex min-w-0 items-center gap-2">
+                <span class="truncate">{{ lecture.title || t('lecture.untitled') }}</span>
+                <LectureLiveBadge v-if="lecture.status === 'live'" />
+              </span>
               <span class="shrink-0 text-sm text-muted">{{ $d(new Date(lecture.startedAt), 'long') }}</span>
             </li>
           </ul>

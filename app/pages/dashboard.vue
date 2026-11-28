@@ -8,7 +8,8 @@ const { user } = useUserSession()
 const isLecturer = computed(() => user.value?.role === 'lecturer')
 const toast = useToast()
 
-const { data: courses, refresh, status } = await useFetch<CourseSummary[]>('/api/courses', { default: () => [] })
+const { data: courses, refresh, status } = await useFetch<CourseSummary[]>('/api/courses', { default: () => [], deep: true })
+useLiveCourses(courses, refresh)
 
 async function onCreated(course: CourseSummary) {
   toast.add({ title: t('course.create.success', { title: course.title }), color: 'success', icon: 'i-lucide-check' })

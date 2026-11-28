@@ -93,7 +93,25 @@
   },
   "lecture": {
     "live": "Live",
-    "untitled": "Untitled lecture"
+    "untitled": "Untitled lecture",
+    "title": "Lecture",
+    "start": "Start lecture",
+    "startTitle": "Start a live lecture",
+    "liveNowOwner": "Lecture is live",
+    "titleLabel": "Title (optional)",
+    "titlePlaceholder": "e.g. Week 3: Graphs",
+    "deckLabel": "Slides",
+    "noDeck": "No slides (feedback only)",
+    "openPresenter": "Open presenter",
+    "end": "End lecture",
+    "endConfirmTitle": "End this lecture?",
+    "endConfirmText": "Students can no longer send feedback once the lecture has ended.",
+    "ended": "Lecture ended",
+    "endedThanks": "Thanks for your feedback!"
+  },
+  "presenter": {
+    "title": "Presenter",
+    "elapsed": "Elapsed time"
   },
   "join": {
     "title": "Join course",

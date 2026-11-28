@@ -72,3 +72,13 @@ Notes on versions:
 - `server/utils/access.ts`: `getCourseAccess(user, courseId)` / `getLectureAccess(user, lectureId)` are event-free (also used for WebSocket topics); `requireCourseOwner`, `requireCourseMember`, `requireLectureAccess(event, id, 'owner' | 'member' | 'student')` wrap them. Unknown resource → 404 `not_found`, no access → 403 `forbidden`.
 - Response mapping helpers (`toCourseSummary`, `toDeckInfo`, `toLectureSummary`) live in `server/utils/courses.ts`. Only the owner gets `joinCode`, decks and lectures.
 - Components are auto-imported with their folder prefix: `components/course/CreateCourseForm.vue` → `<CourseCreateCourseForm>`, `components/lecture/LiveBadge.vue` → `<LectureLiveBadge>`.
+
+### Lectures and realtime
+- `POST /api/courses/:id/lectures` (owner, `startLecture` in `server/utils/lectures.ts`: course row `FOR UPDATE` in a transaction → one live lecture per course, `409 already_live`), `POST /api/lectures/:id/end` (idempotent), `GET /api/lectures/:id` (member; `LectureState`).
+- **WebSocket** `server/routes/_ws.ts` (`/_ws`): the upgrade requires a session; clients only send `{ type: 'subscribe' | 'unsubscribe', topic }`. Topic auth is `canSubscribe()` in `server/utils/access.ts`. Server frames: `{ kind: 'event', topic, message }`, `{ kind: 'subscribed', topic }`, `{ kind: 'error', topic?, code }`.
+- Topics and message union (zod): `shared/types/realtime.ts` (`topics.course(id)`, `topics.lectureFeedback(id)`, `topics.lectureSlides(id)`).
+- `server/utils/realtime.ts`: in-process registry (`subscribe`, `unsubscribe`, `removePeer`, `publish`). **Single instance only** – running several app instances needs Redis (or similar) pub/sub behind `publish()`.
+- All mutations are REST; handlers call `publish(topic, message)` after writing.
+- Client: `app/utils/realtimeClient.ts` (framework-free, unit-tested: lazy connect, backoff reconnect, re-subscribe, ref-counted topics) wrapped by `useRealtime()` (one socket per tab, auto-cleanup in `onScopeDispose`). Consumers re-fetch over REST in `onReconnect`.
+- `useLiveCourses(coursesRef, refresh)` keeps `liveLecture` badges live; `useLecture(id)` loads `LectureState` and applies `lecture.ended`/`slide.changed`/`deck.changed`; `useServerClock()` gives a server-aligned `now`.
+- Nuxt 4 `useFetch` data is shallow: pass `deep: true` when pushes mutate nested fields.
