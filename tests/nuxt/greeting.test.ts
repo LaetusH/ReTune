@@ -29,3 +29,13 @@ describe('greeting page', () => {
     expect(wrapper.find('input[type="password"]').exists()).toBe(true)
   })
 })
+
+describe('greeting page before hydration', () => {
+  it('enables the submit button only once the page is interactive', async () => {
+    const wrapper = await mountSuspended(IndexPage)
+    const submit = wrapper.findAll('button').find(b => b.text().includes('Continue'))!
+    // mountSuspended runs onMounted, so the page counts as interactive here.
+    expect(submit.attributes('disabled')).toBeUndefined()
+    expect(wrapper.find('[data-testid="greeting-form"]').attributes('data-hydrated')).toBe('true')
+  })
+})

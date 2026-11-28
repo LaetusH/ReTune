@@ -33,7 +33,16 @@ export function useFeedbackSender(lectureId: MaybeRefOrGetter<string>) {
   function handleError(error: unknown, type?: FeedbackSignal) {
     const data = apiErrorData(error)
     if (data.code === 'rate_limited' && type) {
-      until[type] = Date.now() + (data.retryAfter ?? 20) * 1000
+      // The server still has a cooldown this page did not know about (reload, second tab/device):
+      // show the countdown on the button and say why the tap was not counted.
+      const seconds = data.retryAfter ?? 20
+      until[type] = Date.now() + seconds * 1000
+      toast.add({
+        title: t('feedback.alreadySent', { type: t(`feedback.types.${type}`), seconds }),
+        color: 'warning',
+        icon: 'i-lucide-timer',
+        duration: 4000,
+      })
       return
     }
     if (data.code === 'not_live') ended.value = true

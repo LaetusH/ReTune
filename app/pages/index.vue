@@ -17,7 +17,11 @@ const state = reactive<EnterInput>({ name: '', role: 'student', pin: '' })
 const showPin = ref(false)
 const submitting = ref(false)
 const formError = ref<string | null>(null)
-/** Lets browser tests wait until the form is interactive. */
+/**
+ * True once the page's JavaScript runs. Until then the submit button stays disabled:
+ * a native form submit would only reload the page (e.g. when scripts fail to load).
+ * Browser tests also wait for it.
+ */
 const hydrated = ref(false)
 onMounted(() => {
   hydrated.value = true
@@ -165,7 +169,8 @@ async function onSubmit(event: FormSubmitEvent<EnterInput>) {
           type="submit"
           size="xl"
           block
-          :loading="submitting"
+          :loading="submitting || !hydrated"
+          :disabled="!hydrated"
         >
           {{ t('greeting.submit') }}
         </UButton>

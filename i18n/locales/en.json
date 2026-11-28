@@ -159,6 +159,7 @@
       "question": "Ask a question"
     },
     "sent": "Sent: {type}",
+    "alreadySent": "You already sent “{type}”. It was not counted again. You can send it again in {seconds} s.",
     "questionSent": "Question sent",
     "cooldown": "again in {seconds} s",
     "question": {

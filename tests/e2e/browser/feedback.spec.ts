@@ -57,3 +57,25 @@ test('quick taps on different buttons are all recorded', async ({ browser }) => 
   await expect(lecturer.getByTestId('count-too_fast')).toHaveText('1')
   await expect(lecturer.getByTestId('count-need_example')).toHaveText('1')
 })
+
+test('a press the server rejects (cooldown after reload) tells the student why', async ({ browser }) => {
+  const lecturer = await enterAs(browser, uniqueName('lec'), 'lecturer')
+  const code = await createCourse(lecturer, 'Cooldown')
+  await lecturer.getByRole('button', { name: 'Start lecture' }).click()
+  await expect(lecturer).toHaveURL(/\/presenter$/)
+
+  const student = await enterAs(browser, uniqueName('stu'), 'student')
+  await student.getByLabel('Join code').fill(code)
+  await student.getByRole('button', { name: 'Join', exact: true }).click()
+  await student.getByRole('link', { name: 'Join live lecture' }).click()
+  await student.getByTestId('feedback-too_slow').click()
+  await expect(student.getByTestId('feedback-too_slow')).toBeDisabled()
+
+  // The page forgets the countdown on reload, the server does not.
+  await student.reload()
+  await expect(student.getByTestId('feedback-too_slow')).toBeEnabled()
+  await student.getByTestId('feedback-too_slow').click()
+  await expect(student.getByText(/You already sent “Too slow”\. It was not counted again\. You can send it again in \d+ s\./)).toBeVisible()
+  await expect(student.getByTestId('feedback-too_slow')).toBeDisabled()
+  await expect(lecturer.getByTestId('count-too_slow')).toHaveText('1')
+})

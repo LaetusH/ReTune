@@ -22,7 +22,7 @@ cp .env.example .env                        # set DATABASE_URL=mysql://retune:re
 npm run dev
 ```
 
-For testing with phones/other devices, put your dev settings into `.env.dev` (e.g. `DATABASE_URL=mysql://retune:retune@127.0.0.1:3307/retune` and `DEV_DB_PORT=3307`), then run `npm run db:dev` and `npm run dev:local`. Open `http://<your-LAN-IP>:3000` on all devices.
+For testing with phones/other devices, put your dev settings into `.env.dev` (e.g. `DATABASE_URL=mysql://retune:retune@127.0.0.1:3307/retune` and `DEV_DB_PORT=3307`), then run `npm run db:dev` and `npm run dev:local`. Open `http://<your-LAN-IP>:3000` on all devices. Through a Cloudflare tunnel use `npm run start:local` instead of `dev:local` (the dev server makes too many requests for the tunnel).
 
 Tests: `npm test` (unit, component and API/WebSocket e2e; starts a MariaDB testcontainer) and `npm run test:e2e:browser` (Playwright).
 

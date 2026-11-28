@@ -8,6 +8,7 @@ Guide for agents and contributors working on ReTune. `PLAN.md` holds the origina
 |---|---|
 | `npm run dev` | Dev server on http://localhost:3000 (needs MariaDB, see below) |
 | `npm run db:dev` | Start the dev MariaDB (`compose.dev.yml`, host port from `DEV_DB_PORT` in `.env.dev`) |
+| `npm run start:local` | Production build + server with `.env.dev`. Use this behind a Cloudflare quick tunnel: `nuxt dev` loads ~1000 module files per page and hits the tunnel limit (429) |
 | `npm run dev:local` | Dev server with `.env.dev`, reachable from other devices on the network (`--host 0.0.0.0`) |
 | `npm run build` / `npm run preview` | Production build / run it locally |
 | `npm run lint` / `npm run lint:fix` | ESLint (flat config, stylistic rules, no Prettier) |

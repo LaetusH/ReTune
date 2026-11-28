@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "nuxt dev",
     "dev:local": "nuxt dev --dotenv .env.dev --host 0.0.0.0",
+    "start:local": "nuxt build && node --env-file=.env.dev .output/server/index.mjs",
     "db:dev": "docker compose --env-file .env.dev -f compose.dev.yml up -d",
     "build": "nuxt build",
     "preview": "nuxt preview",
