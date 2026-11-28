@@ -54,4 +54,10 @@ export default defineNuxtConfig({
     locales: [{ code: 'en', language: 'en-US', file: 'en.json' }],
     vueI18n: './i18n.config.ts',
   },
+
+  // Icons are served from the app itself (no runtime requests to the Iconify API).
+  icon: {
+    serverBundle: { collections: ['lucide'] },
+    clientBundle: { scan: true },
+  },
 })

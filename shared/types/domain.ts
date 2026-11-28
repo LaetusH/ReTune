@@ -78,3 +78,17 @@ export interface FeedbackEvent {
   answeredAt: string | null
   createdAt: string
 }
+
+/** Response of `POST /api/lectures/:id/feedback`. */
+export interface FeedbackCreated {
+  event: FeedbackEvent
+  /** Seconds until the same signal can be sent again (0 for questions). */
+  cooldown: number
+}
+
+/** Response of `GET /api/lectures/:id/feedback`. */
+export interface FeedbackList {
+  events: FeedbackEvent[]
+  enrolled: number
+  serverTime: number
+}

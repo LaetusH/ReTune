@@ -12,7 +12,9 @@ if (lecture.value?.isOwner) {
 }
 
 useHead({ title: () => lecture.value?.title || lecture.value?.course.title || t('lecture.title') })
-const isLive = computed(() => lecture.value?.status === 'live')
+const sender = useFeedbackSender(lectureId)
+const isLive = computed(() => lecture.value?.status === 'live' && !sender.ended.value)
+const questionForm = useTemplateRef<{ focus: () => void }>('questionForm')
 </script>
 
 <template>
@@ -63,10 +65,20 @@ const isLive = computed(() => lecture.value?.status === 'live')
         </div>
       </UCard>
 
-      <div
-        v-else
-        data-testid="feedback-area"
-      />
+      <template v-else>
+        <FeedbackButtons
+          :cooldowns="sender.cooldowns.value"
+          :sending="sender.sending.value"
+          @send="sender.send"
+          @ask="questionForm?.focus()"
+        />
+        <UCard>
+          <FeedbackQuestionForm
+            ref="questionForm"
+            :send="sender.ask"
+          />
+        </UCard>
+      </template>
     </template>
   </UContainer>
 </template>

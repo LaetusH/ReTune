@@ -111,7 +111,8 @@
   },
   "presenter": {
     "title": "Presenter",
-    "elapsed": "Elapsed time"
+    "elapsed": "Elapsed time",
+    "noSlides": "No slides selected. Feedback is shown on the right."
   },
   "join": {
     "title": "Join course",
@@ -125,6 +126,32 @@
       "too_slow": "Too slow",
       "need_example": "Need an example",
       "question": "Ask a question"
+    },
+    "sent": "Sent: {type}",
+    "questionSent": "Question sent",
+    "cooldown": "again in {seconds} s",
+    "question": {
+      "label": "Your question",
+      "placeholder": "Ask anything about the lecture…",
+      "help": "{count} / {max}",
+      "submit": "Send question"
+    },
+    "meter": {
+      "pace": "Pace",
+      "window": "Last 2 minutes",
+      "noPace": "No pace feedback in the last 2 minutes",
+      "active": "No active students | {n} active student | {n} active students",
+      "activeOfEnrolled": "{active} of {enrolled} students active"
+    },
+    "questions": {
+      "title": "Questions",
+      "empty": "No questions yet.",
+      "onSlide": "slide {n}",
+      "markAnswered": "Answered",
+      "answered": "Answered"
+    },
+    "panel": {
+      "title": "Live feedback"
     }
   },
   "errors": {
@@ -175,6 +202,19 @@
     "joinCode": {
       "required": "Please enter a join code.",
       "format": "A join code has 6 letters or digits."
+    },
+    "question": {
+      "required": "Please enter a question.",
+      "tooLong": "The question is too long."
+    },
+    "feedback": {
+      "type": "Unknown feedback type."
+    },
+    "since": {
+      "invalid": "Invalid timestamp."
+    },
+    "slide": {
+      "index": "Invalid slide number."
     }
   }
 }

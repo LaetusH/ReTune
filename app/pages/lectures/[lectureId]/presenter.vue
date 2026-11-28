@@ -16,6 +16,7 @@ const elapsed = computed(() => {
   return formatDuration(end - Date.parse(lecture.value.startedAt))
 })
 const isLive = computed(() => lecture.value?.status === 'live')
+const feedback = useLectureFeedback(lectureId)
 
 async function onEnded() {
   if (lecture.value) await navigateTo(`/courses/${lecture.value.course.id}`)
@@ -68,6 +69,22 @@ async function onEnded() {
             @ended="onEnded"
           />
         </div>
+      </div>
+
+      <!-- Feedback-only mode (slides are added in M6). -->
+      <div class="grid gap-4 lg:grid-cols-[1fr_420px]">
+        <UCard>
+          <p class="text-muted">
+            {{ t('presenter.noSlides') }}
+          </p>
+        </UCard>
+        <UCard>
+          <FeedbackPanel
+            :aggregate="feedback.aggregate.value"
+            :questions="feedback.questions.value"
+            @answer="feedback.markAnswered"
+          />
+        </UCard>
       </div>
     </template>
   </div>

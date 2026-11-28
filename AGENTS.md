@@ -82,3 +82,10 @@ Notes on versions:
 - Client: `app/utils/realtimeClient.ts` (framework-free, unit-tested: lazy connect, backoff reconnect, re-subscribe, ref-counted topics) wrapped by `useRealtime()` (one socket per tab, auto-cleanup in `onScopeDispose`). Consumers re-fetch over REST in `onReconnect`.
 - `useLiveCourses(coursesRef, refresh)` keeps `liveLecture` badges live; `useLecture(id)` loads `LectureState` and applies `lecture.ended`/`slide.changed`/`deck.changed`; `useServerClock()` gives a server-aligned `now`.
 - Nuxt 4 `useFetch` data is shallow: pass `deep: true` when pushes mutate nested fields.
+
+### Feedback
+- `POST /api/lectures/:id/feedback` (enrolled student, lecture live; `slideIndex` stamped from `lecture.currentSlide`), `GET /api/lectures/:id/feedback?since=` (owner; `{ events, enrolled, serverTime }`), `PATCH /api/lectures/:id/questions/:eventId` `{ answered: true }`.
+- Cooldowns (`server/utils/feedback.ts`, built on `createRateLimiter`): 1 per signal type per student/lecture per 20 s, 3 questions per minute → `429 rate_limited` with `retryAfter`.
+- `aggregate(events, now, windowMs = 120 000, enrolled)` in `shared/utils/feedbackAggregate.ts` (pure, unit-tested): distinct students per signal, active students, pace balance, open questions.
+- Client: `useFeedbackSender` (student: send + cooldown countdowns), `useLectureFeedback` (lecturer: load, live pushes, re-sync, aggregate on the server clock). Components in `components/feedback/` are prop-driven: `FeedbackButtons`, `FeedbackQuestionForm`, `FeedbackMeter`, `FeedbackQuestionList`, `FeedbackPanel`. Icons/colours per type: `app/utils/feedbackUi.ts`.
+- Icons come from `@iconify-json/lucide`, bundled by `@nuxt/icon` (no runtime requests to the Iconify API).

@@ -1,0 +1,55 @@
+import type { FeedbackEvent, FeedbackSignal } from '../types/domain'
+import { FEEDBACK_SIGNALS } from '../types/domain'
+
+export const FEEDBACK_WINDOW_MS = 120_000
+
+export interface FeedbackAggregate {
+  /** Distinct students per signal within the window. */
+  counts: Record<FeedbackSignal, number>
+  /** Distinct students with any feedback (signals or questions) within the window. */
+  activeStudents: number
+  /** Enrolled students, when known. */
+  enrolled: number | null
+  /**
+   * Pace balance from -1 (everyone "too slow") to +1 (everyone "too fast");
+   * 0 when nobody signalled pace.
+   */
+  balance: number
+  /** Unanswered questions (not windowed). */
+  openQuestions: number
+}
+
+type AggregatableEvent = Pick<FeedbackEvent, 'userId' | 'type' | 'createdAt' | 'answeredAt'>
+
+/**
+ * Aggregates feedback relative to `now` (server-aligned ms). An event counts if
+ * its age is below `windowMs`; events from the "future" (clock skew) count too.
+ */
+export function aggregate(
+  events: readonly AggregatableEvent[],
+  now: number,
+  windowMs = FEEDBACK_WINDOW_MS,
+  enrolled: number | null = null,
+): FeedbackAggregate {
+  const perSignal = Object.fromEntries(FEEDBACK_SIGNALS.map(s => [s, new Set<string>()])) as Record<FeedbackSignal, Set<string>>
+  const active = new Set<string>()
+  let openQuestions = 0
+
+  for (const event of events) {
+    if (event.type === 'question' && !event.answeredAt) openQuestions++
+    const age = now - Date.parse(event.createdAt)
+    if (!(age < windowMs)) continue
+    active.add(event.userId)
+    if (event.type !== 'question') perSignal[event.type].add(event.userId)
+  }
+
+  const counts = Object.fromEntries(FEEDBACK_SIGNALS.map(s => [s, perSignal[s].size])) as Record<FeedbackSignal, number>
+  const pace = counts.too_fast + counts.too_slow
+  return {
+    counts,
+    activeStudents: active.size,
+    enrolled,
+    balance: pace ? (counts.too_fast - counts.too_slow) / pace : 0,
+    openQuestions,
+  }
+}
