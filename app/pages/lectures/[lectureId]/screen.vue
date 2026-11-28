@@ -57,6 +57,13 @@ onBeforeUnmount(() => {
 })
 
 const ended = computed(() => lecture.value?.status === 'ended')
+
+/* ---------- Join code, toggled from the presenter ---------- */
+const joinCode = useJoinCodeOverlay(lectureId, 'screen')
+const requestUrl = useRequestURL({ xForwardedHost: true, xForwardedProto: true })
+const code = computed(() => lecture.value?.course.joinCode ?? null)
+const joinLink = computed(() => (code.value ? `${requestUrl.host}/join/${code.value}` : ''))
+const showJoinCode = computed(() => joinCode.visible.value && !!code.value && !ended.value)
 </script>
 
 <template>
@@ -78,6 +85,25 @@ const ended = computed(() => lecture.value?.status === 'ended')
       class="flex size-full items-center justify-center text-2xl text-white/60"
     >
       {{ ended ? t('lecture.ended') : (lecture?.title || lecture?.course.title || t('common.appName')) }}
+    </div>
+
+    <div
+      v-if="showJoinCode"
+      class="absolute right-[3vw] top-[3vh] flex max-w-[45vw] flex-col items-center gap-[1vh] rounded-2xl bg-white px-[3vw] py-[3vh] text-center text-neutral-900 shadow-2xl"
+      data-testid="screen-join-code"
+    >
+      <p class="text-[2.2vw] font-semibold">
+        {{ t('screen.joinPrompt') }}
+      </p>
+      <p class="break-all font-mono text-[1.8vw]">
+        {{ joinLink }}
+      </p>
+      <p class="text-[1.4vw] text-neutral-500">
+        {{ t('screen.joinCodeHint') }}
+      </p>
+      <p class="font-mono text-[5vw] font-bold leading-none tracking-[0.2em]">
+        {{ code }}
+      </p>
     </div>
 
     <button

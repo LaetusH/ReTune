@@ -3,7 +3,7 @@ import type { LectureState } from '../../shared/types/domain'
 import { topics } from '../../shared/types/realtime'
 import type { CourseRow, LectureRow } from '../database/schema'
 
-export async function toLectureState(lecture: LectureRow, course: Pick<CourseRow, 'id' | 'title'>, isOwner: boolean): Promise<LectureState> {
+export async function toLectureState(lecture: LectureRow, course: Pick<CourseRow, 'id' | 'title' | 'joinCode'>, isOwner: boolean): Promise<LectureState> {
   const [deck] = lecture.deckId
     ? await useDb().select().from(schema.decks).where(eq(schema.decks.id, lecture.deckId)).limit(1)
     : []
@@ -14,7 +14,7 @@ export async function toLectureState(lecture: LectureRow, course: Pick<CourseRow
     currentSlide: lecture.currentSlide,
     startedAt: lecture.startedAt.toISOString(),
     endedAt: lecture.endedAt?.toISOString() ?? null,
-    course: { id: course.id, title: course.title },
+    course: { id: course.id, title: course.title, ...(isOwner ? { joinCode: course.joinCode } : {}) },
     deck: deck ? toDeckInfo(deck) : null,
     isOwner,
   }

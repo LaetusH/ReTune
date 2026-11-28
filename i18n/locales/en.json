@@ -117,10 +117,15 @@
     "changeDeck": "Change slides",
     "chooseDeck": "Choose slides",
     "stopSlides": "Stop showing slides",
-    "nextSlide": "Next slide"
+    "nextSlide": "Next slide",
+    "joinCode": "Join code",
+    "showJoinCodeOnScreen": "Show the join code on the presentation screen",
+    "hideJoinCodeOnScreen": "Hide the join code from the presentation screen"
   },
   "screen": {
     "title": "Presentation",
+    "joinPrompt": "Join this lecture",
+    "joinCodeHint": "or enter the code",
     "clickFullscreen": "Click to go fullscreen",
     "hint": "Press F to toggle fullscreen. Arrow keys, Space and clickers change slides."
   },

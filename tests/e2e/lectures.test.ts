@@ -51,6 +51,14 @@ describe('lectures', async () => {
     expect((await outsider.get(`/api/lectures/${lecture.id}`)).status).toBe(403)
   })
 
+  it('only the owner sees the join code during a live lecture', async () => {
+    const { owner, student, course } = await courseWorld()
+    const lecture = (await owner.post(`/api/courses/${course.id}/lectures`, {})).body
+    expect(lecture.course.joinCode).toBe(course.joinCode)
+    expect((await owner.get(`/api/lectures/${lecture.id}`)).body.course.joinCode).toBe(course.joinCode)
+    expect((await student.get(`/api/lectures/${lecture.id}`)).body.course.joinCode).toBeUndefined()
+  })
+
   it('a student cannot start or end a lecture', async () => {
     const { owner, student, course } = await courseWorld()
     expect((await student.post(`/api/courses/${course.id}/lectures`, {})).status).toBe(403)

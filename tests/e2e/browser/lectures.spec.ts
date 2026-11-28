@@ -28,3 +28,26 @@ test('live state updates without reload: start, join, end', async ({ browser }) 
 
   await expect(student.getByTestId('lecture-ended')).toContainText('Lecture ended')
 })
+
+test('starting opens the presentation window; the join code can be shown there', async ({ browser }) => {
+  const lecturer = await enterAs(browser, uniqueName('lec'), 'lecturer')
+  const code = await createCourse(lecturer, 'Databases')
+
+  const popup = lecturer.waitForEvent('popup')
+  await lecturer.getByRole('button', { name: 'Start lecture' }).click()
+  const screen = await popup
+  await expect(screen).toHaveURL(/\/lectures\/[0-9A-Z]{26}\/screen$/)
+  await expect(lecturer).toHaveURL(/\/presenter$/)
+
+  // Always visible to the lecturer; hidden on the screen until toggled.
+  const toggle = lecturer.getByTestId('presenter-join-code')
+  await expect(toggle).toContainText(code)
+  await expect(screen.getByTestId('screen-join-code')).toHaveCount(0)
+
+  await toggle.click()
+  await expect(screen.getByTestId('screen-join-code')).toContainText(code)
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+
+  await toggle.click()
+  await expect(screen.getByTestId('screen-join-code')).toHaveCount(0)
+})

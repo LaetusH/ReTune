@@ -38,6 +38,9 @@ const { data: decks, refresh: refreshDecks } = await useFetch<DeckInfo[]>(() => 
 })
 const pickerOpen = ref(false)
 
+/* ---------- Join code on the presentation screen ---------- */
+const joinCode = useJoinCodeOverlay(lectureId, 'presenter')
+
 async function chooseDeck(deckId: string | null) {
   try {
     const updated = await $fetch<LectureState>(`/api/lectures/${lectureId.value}`, { method: 'PATCH', body: { deckId } })
@@ -58,7 +61,7 @@ async function onUploaded(uploaded: DeckInfo) {
 }
 
 function openScreen() {
-  window.open(`/lectures/${lectureId.value}/screen`, 'retune-screen', 'popup')
+  openPresentationScreen(lectureId.value)
 }
 
 async function onEnded() {
@@ -105,7 +108,20 @@ async function onEnded() {
             data-testid="lecture-timer"
           >{{ elapsed }}</span>
           <UButton
-            v-if="deck"
+            v-if="isLive && lecture.course.joinCode"
+            :icon="joinCode.visible.value ? 'i-lucide-eye' : 'i-lucide-eye-off'"
+            :color="joinCode.visible.value ? 'primary' : 'neutral'"
+            :variant="joinCode.visible.value ? 'solid' : 'outline'"
+            size="lg"
+            :aria-pressed="joinCode.visible.value"
+            :title="joinCode.visible.value ? t('presenter.hideJoinCodeOnScreen') : t('presenter.showJoinCodeOnScreen')"
+            data-testid="presenter-join-code"
+            @click="joinCode.toggle"
+          >
+            <span class="text-sm font-normal">{{ t('presenter.joinCode') }}</span>
+            <span class="font-mono font-bold tracking-widest">{{ lecture.course.joinCode }}</span>
+          </UButton>
+          <UButton
             icon="i-lucide-monitor-up"
             color="neutral"
             variant="outline"

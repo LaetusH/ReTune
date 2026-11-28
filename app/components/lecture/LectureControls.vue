@@ -30,15 +30,19 @@ const deckItems = computed(() => [
 
 async function start() {
   busy.value = true
+  // Open the presentation window now, while we still have the click gesture.
+  const screen = reservePresentationScreen()
   try {
     const lecture = await $fetch<LectureState>(`/api/courses/${props.courseId}/lectures`, {
       method: 'POST',
       body: { title: title.value || undefined, deckId: deckId.value === NO_DECK ? undefined : deckId.value },
     })
     title.value = ''
+    screen.navigate(lecture.id)
     emit('started', lecture)
   }
   catch (error) {
+    screen.cancel()
     apiError.notify(error)
   }
   finally {

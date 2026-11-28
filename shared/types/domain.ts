@@ -64,7 +64,8 @@ export interface LectureState {
   currentSlide: number
   startedAt: string
   endedAt: string | null
-  course: { id: string, title: string }
+  /** `joinCode` is owner only, so late students can still join a running lecture. */
+  course: { id: string, title: string, joinCode?: string }
   deck: DeckInfo | null
   isOwner: boolean
 }
