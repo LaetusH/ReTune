@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import en from '../../i18n/locales/en.json'
 import { ERROR_CODES } from '../../shared/types/errors'
-import { DECK_PROOFREAD_STATUSES, DECK_TOPIC_STATUSES, FEEDBACK_TYPES, QUESTION_CATEGORIES, ROLES } from '../../shared/types/domain'
+import { DECK_PROOFREAD_STATUSES, DECK_TOPIC_STATUSES, EXAMPLE_ESCALATION_REASONS, EXAMPLE_SOURCE_KINDS, FEEDBACK_TYPES, QUESTION_CATEGORIES, ROLES } from '../../shared/types/domain'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const appDir = join(root, 'app')
@@ -40,6 +40,9 @@ const dynamicKeys: Record<string, readonly string[]> = {
   'slides.topic.status.*': DECK_TOPIC_STATUSES,
   'slides.proofread.status.*': DECK_PROOFREAD_STATUSES,
   'feedback.questions.categories.*': QUESTION_CATEGORIES,
+  'feedback.example.sourceKinds.*': EXAMPLE_SOURCE_KINDS,
+  'feedback.example.reasons.*': EXAMPLE_ESCALATION_REASONS,
+  'feedback.examples.reasons.*': EXAMPLE_ESCALATION_REASONS,
 }
 
 const staticKey = /(?<![\w.])\$?t\(\s*'([^']+)'/g

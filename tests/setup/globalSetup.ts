@@ -2,11 +2,13 @@ import type { TestProject } from 'vitest/node'
 import { buildForE2e } from './build'
 import { startTestDatabase } from './database'
 import { startOpenRouterMock } from '../fixtures/openRouterMock'
+import { startWikipediaMock } from '../fixtures/wikipediaMock'
 
 declare module 'vitest' {
   export interface ProvidedContext {
     databaseUrl: string
     openRouterMockUrl: string
+    wikipediaMockUrl: string
   }
 }
 
@@ -30,7 +32,14 @@ export default async function setup(project: TestProject) {
   process.env.OPENROUTER_API_KEY = ''
   project.provide('openRouterMockUrl', openRouter.url)
 
+  // The web tier of "Need an example" never reaches the real Wikipedia either.
+  const wikipedia = await startWikipediaMock()
+  process.env.NUXT_WIKIPEDIA_API_URL = wikipedia.apiUrl
+  process.env.WIKIPEDIA_API_URL = wikipedia.apiUrl
+  project.provide('wikipediaMockUrl', wikipedia.url)
+
   return async () => {
+    await wikipedia.stop()
     await openRouter.stop()
     await db.stop()
   }

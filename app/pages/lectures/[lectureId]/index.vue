@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { FeedbackSignal } from '#shared/types/domain'
+
 const { t } = useI18n()
 const route = useRoute()
 const lectureId = computed(() => String(route.params.lectureId))
@@ -15,6 +17,13 @@ useHead({ title: () => lecture.value?.title || lecture.value?.course.title || t(
 const sender = useFeedbackSender(lectureId)
 const isLive = computed(() => lecture.value?.status === 'live' && !sender.ended.value)
 const questionForm = useTemplateRef<{ focus: () => void }>('questionForm')
+const example = useExampleRequest(lectureId)
+
+async function onSend(type: FeedbackSignal) {
+  const created = await sender.send(type)
+  // "Need an example" starts a lookup (or goes to the lecturer): show its progress and result.
+  if (created && type === 'need_example') example.track(created.event)
+}
 </script>
 
 <template>
@@ -69,8 +78,13 @@ const questionForm = useTemplateRef<{ focus: () => void }>('questionForm')
         <FeedbackButtons
           :cooldowns="sender.cooldowns.value"
           :sending="sender.sending.value"
-          @send="sender.send"
+          @send="onSend"
           @ask="questionForm?.focus()"
+        />
+        <FeedbackExampleCard
+          v-if="example.current.value"
+          :example="example.current.value.example"
+          @dismiss="example.dismiss"
         />
         <UCard>
           <FeedbackQuestionForm

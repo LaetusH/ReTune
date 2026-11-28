@@ -15,6 +15,12 @@ export const MOCK_GARBAGE = 'MOCK_GARBAGE'
 /** Delays the answer, e.g. to observe a pending question. */
 export const MOCK_SLOW = 'MOCK_SLOW'
 export const MOCK_SLOW_MS = 1_500
+/** Example generation: a source containing this marker yields an example built from the text after it. */
+export const MOCK_EXAMPLE = 'EXAMPLE:'
+/** Example review: an example containing this word is rejected. */
+export const MOCK_REJECT = 'REJECT'
+/** Example generation: `QUERY: <word>` in the topic becomes the search query. */
+export const MOCK_QUERY = 'QUERY:'
 
 function reply(content: string) {
   return { id: 'mock', choices: [{ index: 0, message: { role: 'assistant', content }, finish_reason: 'stop' }] }
@@ -52,6 +58,25 @@ function answer(request: MockChatRequest): { status: number, body: unknown, dela
             ? { category: 'administrative', reason: 'Exam organisation' }
             : { category: 'useful', reason: 'Question about the lecture' }
       return { status: 200, body: reply(JSON.stringify(result)), delayMs: question.includes(MOCK_SLOW) ? MOCK_SLOW_MS : 0 }
+    }
+    case 'example_generation': {
+      // The first source with an EXAMPLE: marker is used; the query comes from `QUERY: word` in the topic.
+      const topic = /<topic>([\s\S]*?)<\/topic>/.exec(prompt)?.[1] ?? ''
+      const searchQuery = new RegExp(`${MOCK_QUERY}\\s*(\\w+)`).exec(topic)?.[1] ?? ''
+      for (const [, id, text] of prompt.matchAll(/<source id="([^"]+)">([\s\S]*?)<\/source>/g)) {
+        const at = text!.indexOf(MOCK_EXAMPLE)
+        if (at === -1) continue
+        const example = `For instance: ${text!.slice(at + MOCK_EXAMPLE.length).trim().split(/\s+/).slice(0, 25).join(' ')}`
+        // Headline: "Example from S2"; concept: the word before the marker, quoted (the server strips quotes).
+        const concept = `"${text!.slice(0, at).trim().split(/\s+/).at(-1) ?? ''}"`
+        return { status: 200, body: reply(JSON.stringify({ found: true, example, title: `Example from ${id}`, concept, sourceId: id, searchQuery, searchLanguage: 'en' })) }
+      }
+      return { status: 200, body: reply(JSON.stringify({ found: false, example: '', title: '', concept: '', sourceId: '', searchQuery, searchLanguage: 'en' })) }
+    }
+    case 'example_review': {
+      const example = /<example>([\s\S]*?)<\/example>/.exec(prompt)?.[1] ?? ''
+      const supported = !example.includes(MOCK_REJECT)
+      return { status: 200, body: reply(JSON.stringify({ supported, relevant: true, reason: supported ? 'Matches the source' : 'Not in the source' })) }
     }
     default:
       return { status: 400, body: { error: { message: 'unknown schema' } } }

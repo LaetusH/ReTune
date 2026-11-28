@@ -88,6 +88,10 @@ export function useLectureFeedback(lectureId: MaybeRefOrGetter<string>) {
         const event = events.value.find(e => e.id === message.eventId)
         if (event) event.answeredAt = message.answeredAt
       }
+      if (message.type === 'example.updated') {
+        const event = events.value.find(e => e.id === message.eventId)
+        if (event) event.example = message.example
+      }
       if (message.type === 'question.moderated') {
         const event = events.value.find(e => e.id === message.eventId)
         if (event) {
@@ -109,6 +113,8 @@ export function useLectureFeedback(lectureId: MaybeRefOrGetter<string>) {
   /** Recomputed on every push and on each server-clock tick (1 s). */
   const aggregate = computed(() => aggregateFeedback(events.value, now.value, FEEDBACK_WINDOW_MS, enrolled.value))
   const questions = computed(() => events.value.filter(e => e.type === 'question'))
+  /** "Need an example" requests that got an AI example or were passed on to the lecturer. */
+  const examples = computed(() => events.value.filter(e => e.type === 'need_example' && e.example && e.example.status !== 'pending'))
 
-  return { events, enrolled, loaded, aggregate, questions, now, markAnswered, setModeration, reload: () => load() }
+  return { events, enrolled, loaded, aggregate, questions, examples, now, markAnswered, setModeration, reload: () => load() }
 }

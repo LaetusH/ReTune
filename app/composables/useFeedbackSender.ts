@@ -49,18 +49,19 @@ export function useFeedbackSender(lectureId: MaybeRefOrGetter<string>) {
     apiError.notify(error)
   }
 
-  async function send(type: FeedbackSignal) {
-    if (cooldowns.value[type] > 0 || pending.has(type)) return false
+  /** Resolves with the created event, or null if nothing was sent. */
+  async function send(type: FeedbackSignal): Promise<FeedbackCreated | null> {
+    if (cooldowns.value[type] > 0 || pending.has(type)) return null
     pending.add(type)
     try {
       const res = await $fetch<FeedbackCreated>(`/api/lectures/${toValue(lectureId)}/feedback`, { method: 'POST', body: { type } })
       until[type] = Date.now() + res.cooldown * 1000
       toast.add({ title: t('feedback.sent', { type: t(`feedback.types.${type}`) }), color: 'success', icon: 'i-lucide-check', duration: 2000 })
-      return true
+      return res
     }
     catch (error) {
       handleError(error, type)
-      return false
+      return null
     }
     finally {
       pending.delete(type)

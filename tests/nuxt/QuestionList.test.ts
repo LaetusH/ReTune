@@ -17,6 +17,7 @@ function question(text: string, moderation: QuestionModeration, partial: Partial
     moderation,
     moderationReason: moderation === 'spam' ? 'Meme' : null,
     moderationSource: moderation === 'pending' ? null : 'ai',
+    example: null,
     createdAt: new Date(NOW - 1000).toISOString(),
     ...partial,
   }

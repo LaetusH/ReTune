@@ -23,6 +23,7 @@ export function toFeedbackEvent(row: FeedbackEventRow): FeedbackEvent {
     moderation: row.moderation,
     moderationReason: row.moderationReason,
     moderationSource: row.moderationSource,
+    example: toFeedbackExample(row),
     createdAt: row.createdAt.toISOString(),
   }
 }

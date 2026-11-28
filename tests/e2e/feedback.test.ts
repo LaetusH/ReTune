@@ -39,6 +39,18 @@ describe('feedback', async () => {
     expect((await student.post(`/api/lectures/${lecture.id}/feedback`, { type: 'need_example' })).status).toBe(201)
   })
 
+  it('without an API key, "Need an example" tells the student and goes to the lecturer right away', async () => {
+    const { owner, student, lecture } = await liveLecture()
+    const event = (await student.post(`/api/lectures/${lecture.id}/feedback`, { type: 'need_example' })).body.event
+    expect(event.example).toEqual({ status: 'escalated', text: null, title: null, concept: null, source: null, reason: 'ai_unavailable' })
+    expect((await student.get(`/api/lectures/${lecture.id}/examples/${event.id}`)).body).toEqual({ eventId: event.id, example: event.example })
+    const listed = (await owner.get(`/api/lectures/${lecture.id}/feedback`)).body.events
+    expect(listed).toMatchObject([{ id: event.id, type: 'need_example', example: { status: 'escalated', reason: 'ai_unavailable' } }])
+    // Questions are not affected.
+    const q = (await student.post(`/api/lectures/${lecture.id}/feedback`, { type: 'question', text: 'Why?' })).body.event
+    expect(q.example).toBeNull()
+  })
+
   it('limits questions to 3 per minute', async () => {
     const { student, lecture } = await liveLecture()
     for (let i = 0; i < 3; i++) {

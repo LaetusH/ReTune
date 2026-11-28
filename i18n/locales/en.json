@@ -276,6 +276,40 @@
     },
     "panel": {
       "title": "Live feedback"
+    },
+    "example": {
+      "lookingTitle": "Looking for an example…",
+      "lookingText": "Checking the current slide, the other course slides and, if needed, Wikipedia.",
+      "aiGenerated": "AI-generated example",
+      "concept": "Example for: {concept}",
+      "sourceKinds": {
+        "current_slide": "Current slide",
+        "current_deck": "This lecture's slides",
+        "course_deck": "Course slides",
+        "link": "Linked in the course slides",
+        "web": "Wikipedia"
+      },
+      "slideRef": "{title}, slide {slide}",
+      "openSource": "Open the source in a new tab",
+      "disclaimer": "Written by AI from this source and checked against it by a second AI. It can still be wrong, so check the source.",
+      "passedOn": "Your request was passed on to your lecturer.",
+      "passedOnText": "We could not find a well-supported example in the slides or reliable sources.",
+      "limited": "Your signal was sent. You have already asked for several examples, so no new one is looked up for a few minutes.",
+      "dismiss": "Close",
+      "reasons": {
+        "ai_unavailable": "Examples cannot be generated: no AI service is configured on the server.",
+        "ai_failed": "Examples cannot be generated right now: the AI service did not respond."
+      }
+    },
+    "examples": {
+      "title": "Example requests",
+      "requested": "A student needs an example – no well-supported one was found automatically.",
+      "generated": "AI examples shown to students ({n})",
+      "shown": "Shown to {n} student | Shown to {n} students",
+      "reasons": {
+        "ai_unavailable": "AI not configured",
+        "ai_failed": "AI service failed"
+      }
     }
   },
   "errors": {

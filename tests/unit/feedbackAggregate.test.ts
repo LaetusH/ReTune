@@ -74,4 +74,18 @@ describe('aggregate', () => {
     ], NOW)
     expect(result.openQuestions).toBe(2)
   })
+
+  it('counts example requests passed on to the lecturer as open until answered', () => {
+    const example = (status: 'pending' | 'ready' | 'escalated') => ({ status, text: null, source: null })
+    const result = aggregate([
+      { ...ev('a', 'need_example', 100), example: example('escalated') },
+      { ...ev('b', 'need_example', 100, at(50)), example: example('escalated') },
+      { ...ev('c', 'need_example', 100), example: example('ready') },
+      { ...ev('d', 'need_example', 100), example: example('pending') },
+      ev('e', 'need_example', 100),
+    ], NOW)
+    expect(result.openQuestions).toBe(1)
+    // The signal itself still counts once per student.
+    expect(result.counts.need_example).toBe(5)
+  })
 })
