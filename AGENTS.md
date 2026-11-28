@@ -66,3 +66,9 @@ Notes on versions:
 
 ### i18n
 - `tests/unit/i18n.test.ts` scans `app/` for `t('…')`/`$t('…')` literals. Template-literal keys must be registered in its `dynamicKeys` map with the enum they iterate.
+
+### Courses and access
+- Endpoints: `POST/GET /api/courses`, `GET /api/courses/:id`, `POST /api/courses/join` (idempotent, `INSERT IGNORE`). Join codes: `shared/utils/joinCode.ts`, unique index + retry on collision.
+- `server/utils/access.ts`: `getCourseAccess(user, courseId)` / `getLectureAccess(user, lectureId)` are event-free (also used for WebSocket topics); `requireCourseOwner`, `requireCourseMember`, `requireLectureAccess(event, id, 'owner' | 'member' | 'student')` wrap them. Unknown resource → 404 `not_found`, no access → 403 `forbidden`.
+- Response mapping helpers (`toCourseSummary`, `toDeckInfo`, `toLectureSummary`) live in `server/utils/courses.ts`. Only the owner gets `joinCode`, decks and lectures.
+- Components are auto-imported with their folder prefix: `components/course/CreateCourseForm.vue` → `<CourseCreateCourseForm>`, `components/lecture/LiveBadge.vue` → `<LectureLiveBadge>`.

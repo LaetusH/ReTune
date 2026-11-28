@@ -57,7 +57,49 @@
   },
   "dashboard": {
     "title": "Dashboard",
-    "welcome": "Hello, {name}"
+    "welcome": "Hello, {name}",
+    "lecturerIntro": "Create a course and start a live lecture.",
+    "studentIntro": "Join a course with the code from your lecturer.",
+    "yourCourses": "Your courses",
+    "noCoursesLecturer": "You have no courses yet. Create your first one above.",
+    "noCoursesStudent": "You have not joined a course yet. Enter a join code above."
+  },
+  "course": {
+    "title": "Course",
+    "byOwner": "by {name}",
+    "joinCodeLabel": "Join code",
+    "joinLink": "Join link",
+    "copyFailed": "Could not copy the link",
+    "joinLive": "Join live lecture",
+    "liveNow": "A lecture is live right now.",
+    "noLiveLecture": "No lecture is live right now. This page updates when your lecturer starts one.",
+    "studentCount": "No students yet | {n} student | {n} students",
+    "pastLectures": "Lectures",
+    "noLectures": "No lectures yet.",
+    "create": {
+      "title": "Create a course",
+      "label": "Course title",
+      "placeholder": "e.g. Introduction to Algorithms",
+      "submit": "Create course",
+      "success": "Course “{title}” created"
+    },
+    "join": {
+      "title": "Join a course",
+      "label": "Join code",
+      "placeholder": "ABC123",
+      "submit": "Join",
+      "success": "You joined “{title}”"
+    }
+  },
+  "lecture": {
+    "live": "Live",
+    "untitled": "Untitled lecture"
+  },
+  "join": {
+    "title": "Join course",
+    "joining": "Joining course {code}…",
+    "lecturerCannotJoin": "Only students can join courses. Log in as a student to join.",
+    "toDashboard": "Go to dashboard"
   },
   "feedback": {
     "types": {
@@ -104,6 +146,17 @@
     },
     "role": {
       "required": "Please choose a role."
+    },
+    "id": {
+      "invalid": "Invalid id"
+    },
+    "title": {
+      "required": "Please enter a title.",
+      "tooLong": "The title is too long."
+    },
+    "joinCode": {
+      "required": "Please enter a join code.",
+      "format": "A join code has 6 letters or digits."
     }
   }
 }
