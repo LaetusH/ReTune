@@ -1,8 +1,109 @@
 {
   "common": {
-    "appName": "ReTune"
+    "appName": "ReTune",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "copy": "Copy",
+    "copied": "Copied",
+    "loading": "Loading…",
+    "back": "Back",
+    "delete": "Delete",
+    "confirm": "Confirm",
+    "retry": "Retry"
+  },
+  "roles": {
+    "lecturer": "Lecturer",
+    "student": "Student"
   },
   "greeting": {
-    "title": "Welcome"
+    "title": "Welcome",
+    "heading": "Welcome to {app}",
+    "intro": "Live feedback for lectures. Pick a name and tell us who you are.",
+    "name": "Your name",
+    "nameHint": "2–32 characters",
+    "namePlaceholder": "e.g. Ada Lovelace",
+    "role": "I am a…",
+    "roles": {
+      "student": {
+        "title": "Student",
+        "description": "Join courses and give live feedback"
+      },
+      "lecturer": {
+        "title": "Lecturer",
+        "description": "Create courses and present slides"
+      }
+    },
+    "pinToggle": "I have a PIN / set a PIN",
+    "pin": "PIN",
+    "pinHint": "4–8 digits. Lets you use this name on other devices.",
+    "submit": "Continue",
+    "errors": {
+      "nameTaken": "This name is already in use. Please choose another name.",
+      "pinRequired": "This name is protected by a PIN. Enter the PIN to continue."
+    }
+  },
+  "header": {
+    "userMenu": "User menu",
+    "setPin": "Set PIN",
+    "changePin": "Change PIN",
+    "pinDescription": "With a PIN you can use your name on another device.",
+    "currentPin": "Current PIN",
+    "newPin": "New PIN",
+    "pinSaved": "PIN saved",
+    "logout": "Log out",
+    "logoutTitle": "Log out without a PIN?",
+    "logoutWarning": "Your name has no PIN. After logging out, you cannot get this name back. Set a PIN first to keep it."
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "welcome": "Hello, {name}"
+  },
+  "feedback": {
+    "types": {
+      "too_fast": "Too fast",
+      "too_slow": "Too slow",
+      "need_example": "Need an example",
+      "question": "Ask a question"
+    }
+  },
+  "errors": {
+    "unauthorized": "Please log in first.",
+    "forbidden": "You are not allowed to do this.",
+    "not_found": "Not found.",
+    "validation": "Please check your input.",
+    "name_taken": "This name is already in use.",
+    "pin_required": "A PIN is required.",
+    "invalid_pin": "Wrong PIN.",
+    "role_mismatch": "This name is registered with a different role.",
+    "rate_limited": "Too many attempts. Try again in {seconds} s.",
+    "invalid_join_code": "No course with this code.",
+    "already_live": "A lecture of this course is already live.",
+    "not_live": "This lecture is not live.",
+    "invalid_file": "This file is not a valid PDF.",
+    "file_too_large": "This file is too large.",
+    "deck_in_use": "This deck is used by a live lecture.",
+    "unknown": "Something went wrong. Please try again."
+  },
+  "validation": {
+    "invalid": "Invalid value",
+    "invalid_type": "Invalid value",
+    "too_small": "Too short",
+    "too_big": "Too long",
+    "invalid_format": "Invalid format",
+    "invalid_value": "Invalid value",
+    "name": {
+      "required": "Please enter a name.",
+      "tooShort": "The name must have at least 2 characters.",
+      "tooLong": "The name can have at most 32 characters.",
+      "invalidChars": "Only letters, digits, spaces and - _ . are allowed."
+    },
+    "pin": {
+      "required": "Please enter a PIN.",
+      "format": "The PIN must be 4–8 digits."
+    },
+    "role": {
+      "required": "Please choose a role."
+    }
   }
 }

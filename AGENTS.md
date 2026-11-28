@@ -54,3 +54,15 @@ Notes on versions:
   - `E2E_SKIP_BUILD=1 npm run test:e2e` reuses the previous build when iterating on tests only.
 - Each e2e file calls `setupE2e()` (`tests/setup/e2e.ts`), which starts a server from the shared build. Use `resetDb()` from `tests/setup/database.ts` in `beforeEach` for DB-backed tests. In-memory server state (rate limits, cooldowns) is per server process, so use unique names per test.
 - Playwright: `tests/e2e/browser`, its own global setup builds the app, starts the DB and a server on port 3100.
+
+### Identity
+- `POST /api/auth/enter` (`server/api/auth/enter.post.ts`) creates a user or logs in by name (+ PIN). `POST /api/auth/pin`, `POST /api/auth/logout`, `GET /api/me` (includes `hasPin`, `serverTime`).
+- Session payload `{ user: { id, name, role } }` (typed in `shared/types/auth.d.ts`), cookie lives 1 year. `NUXT_SESSION_COOKIE_SECURE=true` when served over HTTPS.
+- Server guards: `requireUser`, `requireRole` (`server/utils/auth.ts`). PIN failures are limited with `createRateLimiter` (`server/utils/rateLimit.ts`, generic).
+- Errors: `apiError(status, code, message, extra?)` and `validateWith(schema)` (for `readValidatedBody` etc.) in `server/utils/errors.ts`. Validation failures return `data: { code: 'validation', issues: [{ path, key }] }`.
+- Client: `auth.global.ts` sends anonymous users to `/?redirect=…` (except `/` and `/join/*`), `role.ts` + `definePageMeta({ middleware: 'role', role })` restricts pages by role.
+- `useApiError()` translates `errors.<code>`, `useFormValidation(schema)` gives a `UForm` `validate` function with translated `validation.*` messages.
+- Schemas in `shared/schemas/` are imported explicitly via `#shared/schemas/...` (only `shared/utils` and `shared/types` are auto-imported).
+
+### i18n
+- `tests/unit/i18n.test.ts` scans `app/` for `t('…')`/`$t('…')` literals. Template-literal keys must be registered in its `dynamicKeys` map with the enum they iterate.

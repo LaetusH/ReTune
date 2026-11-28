@@ -1,7 +1,6 @@
 import { spawn, execSync } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
-
-const rootDir = fileURLToPath(new URL('../../..', import.meta.url))
+import { startTestDatabase } from '../../setup/database'
+import { rootDir } from '../../setup/paths'
 
 async function waitForServer(url: string, timeoutMs: number) {
   const deadline = Date.now() + timeoutMs
@@ -18,6 +17,7 @@ async function waitForServer(url: string, timeoutMs: number) {
   throw new Error(`Server at ${url} did not become ready`)
 }
 
+/** Builds the app, starts a test database and the built server on PLAYWRIGHT_PORT. */
 export default async function globalSetup() {
   const port = Number(process.env.PLAYWRIGHT_PORT ?? 3100)
 
@@ -25,19 +25,26 @@ export default async function globalSetup() {
     execSync('npx nuxt build', { cwd: rootDir, stdio: 'inherit' })
   }
 
+  const db = await startTestDatabase()
+  process.env.DATABASE_URL = db.url
+
   const server = spawn(process.execPath, ['.output/server/index.mjs'], {
     cwd: rootDir,
     stdio: 'inherit',
     env: {
       ...process.env,
       PORT: String(port),
+      DATABASE_URL: db.url,
+      NUXT_DATABASE_URL: db.url,
+      UPLOADS_DIR: './.data/playwright-uploads',
       NUXT_APP_SECRET: process.env.NUXT_APP_SECRET ?? 'playwright-secret-at-least-32-characters-long',
     },
   })
 
-  await waitForServer(`http://localhost:${port}/`, 60_000)
+  await waitForServer(`http://localhost:${port}/api/health`, 90_000)
 
   return async () => {
     server.kill()
+    await db.stop()
   }
 }
