@@ -3,9 +3,7 @@ const props = defineProps<{ code: string }>()
 
 const { t } = useI18n()
 const toast = useToast()
-// Behind a proxy/tunnel (cloudflared), use the public host and https from X-Forwarded-*.
-const requestUrl = useRequestURL({ xForwardedHost: true, xForwardedProto: true })
-const link = computed(() => `${requestUrl.origin}/join/${props.code}`)
+const { url: link } = useJoinLink(() => props.code)
 
 async function copy() {
   try {
@@ -47,6 +45,10 @@ async function copy() {
       >
         {{ t('common.copy') }}
       </UButton>
+      <CourseJoinQrPopover
+        :code="code"
+        label
+      />
     </div>
   </div>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CourseSummary } from '#shared/types/domain'
+import type { ErrorCode } from '#shared/types/errors'
 
 const { t } = useI18n()
 useHead({ title: () => t('join.title') })
@@ -8,24 +8,33 @@ const route = useRoute()
 const code = computed(() => String(route.params.code ?? ''))
 const { loggedIn, user } = useUserSession()
 const apiError = useApiError()
-const error = ref<string | null>(null)
+// Forwards the session cookie when this runs during SSR.
+const requestFetch = useRequestFetch()
 
-onMounted(async () => {
-  if (!loggedIn.value) {
-    await navigateTo({ path: '/', query: { redirect: route.fullPath } })
-    return
-  }
-  if (user.value?.role !== 'student') {
-    error.value = t('join.lecturerCannotJoin')
-    return
-  }
+/**
+ * Joins during SSR, so opening a join link (QR code) answers with a redirect to the
+ * lecture instead of a spinner that waits for the app to load on the phone.
+ * Anonymous visitors never get here: `auth.global.ts` sends them to the greeting.
+ */
+const { data: result } = await useAsyncData(`join:${code.value}`, async (): Promise<{ to: string } | { error: ErrorCode | 'lecturer' }> => {
+  if (!loggedIn.value) return { error: 'unauthorized' }
+  if (user.value?.role !== 'student') return { error: 'lecturer' }
   try {
-    const course = await $fetch<CourseSummary>('/api/courses/join', { method: 'POST', body: { code: code.value } })
-    await navigateTo(course.liveLecture ? `/lectures/${course.liveLecture}` : `/courses/${course.id}`, { replace: true })
+    return { to: await joinCourse(code.value, requestFetch) }
   }
   catch (e) {
-    error.value = apiError.code(e) === 'validation' ? t('errors.invalid_join_code') : apiError.message(e)
+    const errorCode = apiError.code(e)
+    return { error: errorCode === 'validation' ? 'invalid_join_code' : errorCode }
   }
+})
+
+if (result.value && 'to' in result.value) {
+  await navigateTo(result.value.to, { replace: true, redirectCode: 302 })
+}
+
+const error = computed(() => {
+  if (!result.value || !('error' in result.value)) return null
+  return result.value.error === 'lecturer' ? t('join.lecturerCannotJoin') : apiError.messageFor(result.value.error)
 })
 </script>
 

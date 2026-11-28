@@ -60,9 +60,8 @@ const ended = computed(() => lecture.value?.status === 'ended')
 
 /* ---------- Join code, toggled from the presenter ---------- */
 const joinCode = useJoinCodeOverlay(lectureId, 'screen')
-const requestUrl = useRequestURL({ xForwardedHost: true, xForwardedProto: true })
 const code = computed(() => lecture.value?.course.joinCode ?? null)
-const joinLink = computed(() => (code.value ? `${requestUrl.host}/join/${code.value}` : ''))
+const joinLink = useJoinLink(code)
 const showJoinCode = computed(() => joinCode.visible.value && !!code.value && !ended.value)
 </script>
 
@@ -89,14 +88,21 @@ const showJoinCode = computed(() => joinCode.visible.value && !!code.value && !e
 
     <div
       v-if="showJoinCode"
-      class="absolute right-[3vw] top-[3vh] flex max-w-[45vw] flex-col items-center gap-[1vh] rounded-2xl bg-white px-[3vw] py-[3vh] text-center text-neutral-900 shadow-2xl"
+      class="absolute right-[3vw] top-[3vh] flex max-h-[94vh] max-w-[45vw] flex-col items-center gap-[1vh] rounded-2xl bg-white px-[3vw] py-[3vh] text-center text-neutral-900 shadow-2xl"
       data-testid="screen-join-code"
     >
       <p class="text-[2.2vw] font-semibold">
         {{ t('screen.joinPrompt') }}
       </p>
-      <p class="break-all font-mono text-[1.8vw]">
-        {{ joinLink }}
+      <CourseJoinQrCode
+        :url="joinLink.url.value"
+        class="w-[min(24vw,42vh)]"
+      />
+      <p class="text-[1.4vw] text-neutral-500">
+        {{ t('screen.scanHint') }}
+      </p>
+      <p class="break-all font-mono text-[1.6vw]">
+        {{ joinLink.display.value }}
       </p>
       <p class="text-[1.4vw] text-neutral-500">
         {{ t('screen.joinCodeHint') }}

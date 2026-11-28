@@ -48,6 +48,7 @@ Notes on versions:
 - Settings come from `server/utils/config.ts`: `runtimeConfig` (`NUXT_DATABASE_URL`, `NUXT_MIGRATIONS_DIR`, `NUXT_UPLOADS_DIR`, `NUXT_MAX_UPLOAD_MB`, `NUXT_OPENROUTER_API_KEY`, `NUXT_OPENROUTER_MODEL`, `NUXT_OPENROUTER_BASE_URL`) with the plain `.env.example` names as fallback.
 
 ### Docker
+- Nitro pre-compresses the built JS/CSS (`compressPublicAssets`, gzip + brotli); without it a first visit transfers ~1 MB instead of ~300 kB.
 - `Dockerfile` (multi-stage, non-root, healthcheck on `/api/health`) and `compose.yml` (app + MariaDB). `compose.dev.yml` runs only MariaDB on port 3306 (`--profile tools` adds adminer on 8080).
 
 ### AI (OpenRouter)
@@ -77,6 +78,7 @@ Notes on versions:
 
 ### Courses and access
 - Endpoints: `POST/GET /api/courses`, `GET /api/courses/:id`, `POST /api/courses/join` (idempotent, `INSERT IGNORE`). Join codes: `shared/utils/joinCode.ts`, unique index + retry on collision.
+- **Join link / QR**: `joinUrl` + `isLocalOnlyHost` (`shared/utils/joinLink.ts`), `useJoinLink(code)` (request origin with X-Forwarded-*, `localOnly` for localhost). `CourseJoinQrCode` renders the link via `qrcode` (`app/utils/joinQr.ts`, also `downloadJoinQr` PNG 1024 px / SVG). The QR shows in the screen's join overlay; `CourseJoinQrPopover` (preview, PNG/SVG downloads, warning when the app runs on localhost) is used in the presenter header and in `CourseJoinCodeDisplay` on the course page. Students scan with the phone camera. Anonymous `/join/:code` is redirected to the greeting by `auth.global.ts` during SSR; the greeting then joins directly (`joinCourse`, `app/utils/joinCourse.ts`, in parallel with the session refresh) and goes to the live lecture, so the join page only runs for logged-in students or on errors. The join page joins in `useAsyncData` during SSR (`joinCourse(code, useRequestFetch())`) and answers with a 302 to the lecture/course; only errors render a page.
 - `server/utils/access.ts`: `getCourseAccess(user, courseId)` / `getLectureAccess(user, lectureId)` are event-free (also used for WebSocket topics); `requireCourseOwner`, `requireCourseMember`, `requireLectureAccess(event, id, 'owner' | 'member' | 'student')` wrap them. Unknown resource → 404 `not_found`, no access → 403 `forbidden`.
 - Response mapping helpers (`toCourseSummary`, `toDeckInfo`, `toLectureSummary`) live in `server/utils/courses.ts`. Only the owner gets `joinCode`, decks and lectures.
 - Components are auto-imported with their folder prefix: `components/course/CreateCourseForm.vue` → `<CourseCreateCourseForm>`, `components/lecture/LiveBadge.vue` → `<LectureLiveBadge>`.

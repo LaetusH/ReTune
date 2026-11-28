@@ -3,10 +3,11 @@ import { safeRedirect } from '#shared/utils/redirect'
 export default defineNuxtRouteMiddleware((to) => {
   const { loggedIn } = useUserSession()
   const isGreeting = to.path === '/'
-  const isJoin = to.path.startsWith('/join/')
 
   if (!loggedIn.value) {
-    if (isGreeting || isJoin) return
+    // Also for /join/<code> (scanned QR codes): redirecting here, during SSR, sends the
+    // name form straight away instead of loading the join page first.
+    if (isGreeting) return
     return navigateTo({ path: '/', query: { redirect: to.fullPath } })
   }
 

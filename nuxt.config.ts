@@ -34,6 +34,8 @@ export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
 
   nitro: {
+    // Pre-compressed .br/.gz copies of the JS/CSS (~1 MB → ~260 kB on a phone's first visit).
+    compressPublicAssets: { gzip: true, brotli: true },
     experimental: {
       websocket: true,
     },

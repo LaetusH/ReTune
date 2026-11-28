@@ -35,13 +35,25 @@ const roles: Array<{ value: Role, icon: string }> = [
 async function onSubmit(event: FormSubmitEvent<EnterInput>) {
   submitting.value = true
   formError.value = null
+  const target = safeRedirect(route.query.redirect) ?? '/dashboard'
+  const joinCode = joinCodeFromPath(target)
+  // Coming from a join link / QR code: fetch the lecture page's code while logging in.
+  if (joinCode) void preloadRouteComponents('/lectures/_')
   try {
-    await $fetch<PublicUser>('/api/auth/enter', {
+    const user = await $fetch<PublicUser>('/api/auth/enter', {
       method: 'POST',
       body: { ...event.data, pin: showPin.value ? event.data.pin : undefined },
     })
+    if (joinCode && user.role === 'student') {
+      // Join right here, alongside the session refresh (the cookie is already set),
+      // instead of loading the join page first. On failure the join page retries and
+      // shows the error.
+      const [destination] = await Promise.all([joinCourse(joinCode).catch(() => target), refreshSession()])
+      await navigateTo(destination, { replace: true })
+      return
+    }
     await refreshSession()
-    await navigateTo(safeRedirect(route.query.redirect) ?? '/dashboard')
+    await navigateTo(target)
   }
   catch (error) {
     const code = apiError.code(error)

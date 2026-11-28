@@ -40,7 +40,6 @@ const pickerOpen = ref(false)
 
 /* ---------- Join code on the presentation screen ---------- */
 const joinCode = useJoinCodeOverlay(lectureId, 'presenter')
-
 async function chooseDeck(deckId: string | null) {
   try {
     const updated = await $fetch<LectureState>(`/api/lectures/${lectureId.value}`, { method: 'PATCH', body: { deckId } })
@@ -121,6 +120,11 @@ async function onEnded() {
             <span class="text-sm font-normal">{{ t('presenter.joinCode') }}</span>
             <span class="font-mono font-bold tracking-widest">{{ lecture.course.joinCode }}</span>
           </UButton>
+          <CourseJoinQrPopover
+            v-if="isLive && lecture.course.joinCode"
+            :code="lecture.course.joinCode"
+            size="lg"
+          />
           <UButton
             icon="i-lucide-monitor-up"
             color="neutral"

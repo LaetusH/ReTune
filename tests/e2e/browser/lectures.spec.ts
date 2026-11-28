@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createCourse, enterAs, uniqueName } from './helpers'
+import { createCourse, enterAs, uniqueName, waitForGreeting } from './helpers'
 
 test('live state updates without reload: start, join, end', async ({ browser }) => {
   const lecturer = await enterAs(browser, uniqueName('lec'), 'lecturer')
@@ -50,4 +50,65 @@ test('starting opens the presentation window; the join code can be shown there',
 
   await toggle.click()
   await expect(screen.getByTestId('screen-join-code')).toHaveCount(0)
+})
+
+test('students can join a running lecture via the QR code; the lecturer can download it', async ({ browser }) => {
+  const lecturer = await enterAs(browser, uniqueName('lec'), 'lecturer')
+  const code = await createCourse(lecturer, 'Networks')
+
+  const popup = lecturer.waitForEvent('popup')
+  await lecturer.getByLabel('Lecture title (optional)').fill('Routing')
+  await lecturer.getByRole('button', { name: 'Start lecture' }).click()
+  const screen = await popup
+  await lecturer.getByTestId('presenter-join-code').click()
+
+  const qr = screen.getByTestId('screen-join-code').getByTestId('join-qr')
+  await expect(qr.locator('img')).toHaveAttribute('src', /^data:image\/svg\+xml/)
+  const url = await qr.getAttribute('data-url')
+  expect(url).toMatch(/^http:\/\/localhost:\d+\/join\/[A-Z0-9]{6}$/)
+  expect(url!.endsWith(`/join/${code}`)).toBe(true)
+
+  // Presenter popover: preview, localhost warning (tests run on localhost), download.
+  await lecturer.getByTestId('join-qr-button').click()
+  const panel = lecturer.getByTestId('join-qr-panel')
+  await expect(panel.getByTestId('join-qr')).toHaveAttribute('data-url', url!)
+  await expect(panel.getByTestId('qr-localhost-warning')).toBeVisible()
+  const download = lecturer.waitForEvent('download')
+  await panel.getByTestId('download-qr-png').click()
+  expect((await download).suggestedFilename()).toBe(`retune-join-${code}.png`)
+
+  // A new student scans the code: name form first, then straight into the lecture.
+  const context = await browser.newContext()
+  const student = await context.newPage()
+  await student.goto(url!)
+  await expect(student).toHaveURL(/\/\?redirect=/)
+  await waitForGreeting(student)
+  await student.getByLabel('Your name').fill(uniqueName('stu'))
+  await student.getByRole('radio', { name: /Student/ }).click()
+  await student.getByRole('button', { name: 'Continue' }).click()
+  await expect(student).toHaveURL(/\/lectures\/[0-9A-Z]{26}$/)
+  await expect(student.getByRole('heading', { level: 1 })).toHaveText('Routing')
+})
+
+test('a logged-in student opening a join link is redirected by the server, without the joining screen', async ({ browser }) => {
+  const lecturer = await enterAs(browser, uniqueName('lec'), 'lecturer')
+  const code = await createCourse(lecturer, 'Security')
+  await lecturer.getByLabel('Lecture title (optional)').fill('Crypto')
+  await lecturer.getByRole('button', { name: 'Start lecture' }).click()
+  await expect(lecturer).toHaveURL(/\/presenter$/)
+
+  const student = await enterAs(browser, uniqueName('stu'), 'student')
+  const response = await student.request.get(`/join/${code}`, { maxRedirects: 0 })
+  expect(response.status()).toBe(302)
+  expect(response.headers().location).toMatch(/\/lectures\/[0-9A-Z]{26}$/)
+
+  await student.goto(`/join/${code}`)
+  await expect(student).toHaveURL(/\/lectures\/[0-9A-Z]{26}$/)
+  await expect(student.getByRole('heading', { level: 1 })).toHaveText('Crypto')
+})
+
+test('an invalid join link shows the error', async ({ browser }) => {
+  const student = await enterAs(browser, uniqueName('stu'), 'student')
+  await student.goto('/join/ZZZZZZ')
+  await expect(student.getByTestId('join-error')).toBeVisible()
 })

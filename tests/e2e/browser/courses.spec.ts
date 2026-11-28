@@ -26,3 +26,18 @@ test('a lecturer creates a course and a student joins by code and by link', asyn
   await lecturer.reload()
   await expect(lecturer.getByText('2 students')).toBeVisible()
 })
+
+test('the course page shows the join QR code with downloads', async ({ browser }) => {
+  const lecturer = await enterAs(browser, uniqueName('lec'), 'lecturer')
+  const code = await createCourse(lecturer, 'Graphics')
+
+  await lecturer.getByTestId('join-code').getByTestId('join-qr-button').click()
+  const panel = lecturer.getByTestId('join-qr-panel')
+  await expect(panel.getByTestId('join-qr').locator('img')).toHaveAttribute('src', /^data:image\/svg\+xml/)
+  await expect(panel.getByTestId('join-qr')).toHaveAttribute('data-url', new RegExp(`/join/${code}$`))
+  await expect(panel.getByTestId('qr-localhost-warning')).toBeVisible()
+
+  const download = lecturer.waitForEvent('download')
+  await panel.getByTestId('download-qr-svg').click()
+  expect((await download).suggestedFilename()).toBe(`retune-join-${code}.svg`)
+})

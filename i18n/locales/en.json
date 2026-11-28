@@ -126,6 +126,7 @@
     "title": "Presentation",
     "joinPrompt": "Join this lecture",
     "joinCodeHint": "or enter the code",
+    "scanHint": "Scan with your phone camera or open",
     "clickFullscreen": "Click to go fullscreen",
     "hint": "Press F to toggle fullscreen. Arrow keys, Space and clickers change slides."
   },
@@ -217,7 +218,13 @@
     "title": "Join course",
     "joining": "Joining course {code}…",
     "lecturerCannotJoin": "Only students can join courses. Log in as a student to join.",
-    "toDashboard": "Go to dashboard"
+    "toDashboard": "Go to dashboard",
+    "qrAlt": "QR code with the join link",
+    "qrCode": "QR code for joining",
+    "showQr": "QR code",
+    "qrLocalhostWarning": "This link uses localhost, so students' phones cannot open it. Open ReTune via your network address or a public URL (e.g. a Cloudflare tunnel) instead.",
+    "downloadPng": "PNG",
+    "downloadSvg": "SVG"
   },
   "feedback": {
     "types": {
