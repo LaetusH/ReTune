@@ -6,11 +6,17 @@ export function uniqueName(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}-${counter}`
 }
 
+/** Waits until the greeting form is hydrated (typing earlier gets reset by hydration). */
+export async function waitForGreeting(page: Page) {
+  await expect(page.locator('[data-testid="greeting-form"][data-hydrated="true"]')).toBeVisible()
+}
+
 /** Opens a fresh browser context and enters with the given name and role. */
 export async function enterAs(browser: Browser, name: string, role: 'lecturer' | 'student'): Promise<Page> {
   const context = await browser.newContext()
   const page = await context.newPage()
   await page.goto('/')
+  await waitForGreeting(page)
   await page.getByLabel('Your name').fill(name)
   await page.getByRole('radio', { name: role === 'lecturer' ? /Lecturer/ : /Student/ }).click()
   await page.getByRole('button', { name: 'Continue' }).click()

@@ -89,3 +89,16 @@ Notes on versions:
 - `aggregate(events, now, windowMs = 120 000, enrolled)` in `shared/utils/feedbackAggregate.ts` (pure, unit-tested): distinct students per signal, active students, pace balance, open questions.
 - Client: `useFeedbackSender` (student: send + cooldown countdowns), `useLectureFeedback` (lecturer: load, live pushes, re-sync, aggregate on the server clock). Components in `components/feedback/` are prop-driven: `FeedbackButtons`, `FeedbackQuestionForm`, `FeedbackMeter`, `FeedbackQuestionList`, `FeedbackPanel`. Icons/colours per type: `app/utils/feedbackUi.ts`.
 - Icons come from `@iconify-json/lucide`, bundled by `@nuxt/icon` (no runtime requests to the Iconify API).
+
+### Slides
+- Upload `POST /api/courses/:id/decks` (owner, multipart `file` + optional `title`): `Content-Length` checked early and the buffer again (`MAX_UPLOAD_MB`), `%PDF-` magic + pdf-lib parse for `pageCount` (`server/utils/decks.ts`). Files go through `server/utils/storage.ts` (`BlobStorage`: `put`/`getStream`/`delete`, local FS at `${UPLOADS_DIR}/decks/{id}.pdf`; swap for S3 later). Named `useBlobStorage()` because Nitro already auto-imports `useStorage`.
+- `GET /api/courses/:id/decks`, `DELETE /api/decks/:id` (409 `deck_in_use` while a live lecture uses it), `GET /api/decks/:id/file` (members, `private, max-age=3600`).
+- `PATCH /api/lectures/:id { deckId | null }` → slide 0 + `deck.changed`. `PUT /api/lectures/:id/slide { index }` → `clampSlide` (`shared/utils/slides.ts`), persist, `slide.changed`. Feedback is stamped with `currentSlide`.
+- Client: `usePdfDocument(url)` / `loadPdf` (pdfjs-dist loaded client-only, worker via `?url` import, cached per URL), `SlidesPdfSlide` (`PdfSlide.client.vue`: canvas at devicePixelRatio, ResizeObserver, cancels stale renders, "End of presentation" placeholder, exposes `data-page` = requested and `data-rendered` = drawn page). The same component renders presenter current/next and the beamer.
+- `useSlideControl(lectureId, { initial, pageCount })`: optimistic index, one `PUT` in flight with coalescing, pushes applied when idle. `useSlideKeyboard` (→ ↓ Space PageDown / ← ↑ PageUp / Home / End) is used by `SlidesSlideControls` (presenter) and the screen view, so a clicker works in either window. `useFullscreen` needs a user gesture (overlay click or `F`).
+
+## Gotchas
+- pdf.js continues display renders via `requestAnimationFrame`; hidden windows/tabs only finish rendering when visible again.
+- In `PdfSlide.client.vue` the container ref is watched (not read in `onMounted`): on a direct page load the element attaches after the component's mount hook.
+- The greeting form sets `data-hydrated="true"` after mount; browser tests wait for it, because typing before hydration is reset.
+- `compose.dev.yml` uses its own project name (`retune-dev`) so it never replaces the `compose.yml` database. If a local MySQL/MariaDB already listens on 3306, start it with `DEV_DB_PORT=3307` and use `127.0.0.1:3307` in `DATABASE_URL`.

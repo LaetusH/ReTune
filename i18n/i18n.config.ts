@@ -11,6 +11,7 @@ export default defineI18nConfig(() => ({
   numberFormats: {
     en: {
       integer: { maximumFractionDigits: 0 },
+      decimal: { minimumFractionDigits: 1, maximumFractionDigits: 1 },
       percent: { style: 'percent', maximumFractionDigits: 0 },
     },
   },

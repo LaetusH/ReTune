@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { createCourse, enterAs, uniqueName } from './helpers'
+import { createCourse, enterAs, uniqueName, waitForGreeting } from './helpers'
 
 test('a lecturer creates a course and a student joins by code and by link', async ({ browser }) => {
   const lecturer = await enterAs(browser, uniqueName('lec'), 'lecturer')
@@ -17,6 +17,7 @@ test('a lecturer creates a course and a student joins by code and by link', asyn
   const linkPage = await context.newPage()
   await linkPage.goto(`/join/${code}`)
   await expect(linkPage).toHaveURL(/\/\?redirect=/)
+  await waitForGreeting(linkPage)
   await linkPage.getByLabel('Your name').fill(uniqueName('stu2'))
   await linkPage.getByRole('button', { name: 'Continue' }).click()
   await expect(linkPage).toHaveURL(/\/courses\/[0-9A-Z]{26}$/)

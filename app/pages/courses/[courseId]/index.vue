@@ -70,6 +70,25 @@ useHead({ title: () => course.value?.title ?? t('course.title') })
           </UCard>
         </div>
 
+        <UCard>
+          <template #header>
+            <h2 class="font-semibold">
+              {{ t('slides.title') }}
+            </h2>
+          </template>
+          <div class="grid gap-6 lg:grid-cols-2">
+            <SlidesDeckList
+              :decks="course.decks ?? []"
+              deletable
+              @deleted="refresh()"
+            />
+            <SlidesDeckUpload
+              :course-id="course.id"
+              @uploaded="refresh()"
+            />
+          </div>
+        </UCard>
+
         <section>
           <h2 class="mb-3 text-lg font-semibold">
             {{ t('course.pastLectures') }}

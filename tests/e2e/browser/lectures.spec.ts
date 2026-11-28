@@ -12,7 +12,7 @@ test('live state updates without reload: start, join, end', async ({ browser }) 
   await expect(card).toContainText('Operating Systems')
   await expect(card.getByTestId('live-badge')).toHaveCount(0)
 
-  await lecturer.getByLabel('Title (optional)').fill('Scheduling')
+  await lecturer.getByLabel('Lecture title (optional)').fill('Scheduling')
   await lecturer.getByRole('button', { name: 'Start lecture' }).click()
   await expect(lecturer).toHaveURL(/\/lectures\/[0-9A-Z]{26}\/presenter$/)
   await expect(lecturer.getByRole('heading', { level: 1 })).toHaveText('Scheduling')

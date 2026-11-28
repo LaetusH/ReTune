@@ -15,6 +15,8 @@ export default async function setup(project: TestProject) {
   process.env.NUXT_DATABASE_URL = db.url
   process.env.NUXT_APP_SECRET ??= 'test-secret-that-is-at-least-32-characters-long'
   process.env.UPLOADS_DIR ??= './.data/test-uploads'
+  // Keeps the oversize-upload test cheap.
+  process.env.NUXT_MAX_UPLOAD_MB ??= '1'
   project.provide('databaseUrl', db.url)
 
   return async () => {

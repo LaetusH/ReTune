@@ -17,7 +17,7 @@ Requires Node.js 24 and Docker (for MariaDB and the test database).
 
 ```bash
 npm install
-docker compose -f compose.dev.yml up -d     # MariaDB on localhost:3306
+docker compose -f compose.dev.yml up -d     # MariaDB on localhost:3306 (DEV_DB_PORT=3307 if 3306 is taken)
 cp .env.example .env                        # set DATABASE_URL=mysql://retune:retune@localhost:3306/retune
 npm run dev
 ```

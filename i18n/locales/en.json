@@ -98,7 +98,7 @@
     "start": "Start lecture",
     "startTitle": "Start a live lecture",
     "liveNowOwner": "Lecture is live",
-    "titleLabel": "Title (optional)",
+    "titleLabel": "Lecture title (optional)",
     "titlePlaceholder": "e.g. Week 3: Graphs",
     "deckLabel": "Slides",
     "noDeck": "No slides (feedback only)",
@@ -112,7 +112,38 @@
   "presenter": {
     "title": "Presenter",
     "elapsed": "Elapsed time",
-    "noSlides": "No slides selected. Feedback is shown on the right."
+    "noSlides": "Pick or upload a PDF to present. Feedback works without slides too.",
+    "openScreen": "Open presentation window",
+    "changeDeck": "Change slides",
+    "chooseDeck": "Choose slides",
+    "stopSlides": "Stop showing slides",
+    "nextSlide": "Next slide"
+  },
+  "screen": {
+    "title": "Presentation",
+    "clickFullscreen": "Click to go fullscreen",
+    "hint": "Press F to toggle fullscreen. Arrow keys, Space and clickers change slides."
+  },
+  "slides": {
+    "title": "Slides",
+    "file": "PDF file",
+    "titleLabel": "Slides title (optional)",
+    "titlePlaceholder": "Defaults to the file name",
+    "upload": "Upload",
+    "uploaded": "Uploaded “{title}”",
+    "noDecks": "No slides uploaded yet.",
+    "pages": "{n} page | {n} pages",
+    "size": "{size} MB",
+    "present": "Present",
+    "presenting": "Presenting",
+    "prev": "Previous slide",
+    "next": "Next slide",
+    "counter": "{current} / {total}",
+    "jump": "Go to slide",
+    "jumpPlaceholder": "Slide",
+    "go": "Go",
+    "slideAlt": "Slide {n}",
+    "endOfPresentation": "End of presentation"
   },
   "join": {
     "title": "Join course",
@@ -147,7 +178,7 @@
       "title": "Questions",
       "empty": "No questions yet.",
       "onSlide": "slide {n}",
-      "markAnswered": "Answered",
+      "markAnswered": "Mark answered",
       "answered": "Answered"
     },
     "panel": {

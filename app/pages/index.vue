@@ -17,6 +17,11 @@ const state = reactive<EnterInput>({ name: '', role: 'student', pin: '' })
 const showPin = ref(false)
 const submitting = ref(false)
 const formError = ref<string | null>(null)
+/** Lets browser tests wait until the form is interactive. */
+const hydrated = ref(false)
+onMounted(() => {
+  hydrated.value = true
+})
 
 const roles: Array<{ value: Role, icon: string }> = [
   { value: 'student', icon: 'i-lucide-graduation-cap' },
@@ -70,6 +75,7 @@ async function onSubmit(event: FormSubmitEvent<EnterInput>) {
         :validate="validate"
         class="space-y-5"
         data-testid="greeting-form"
+        :data-hydrated="hydrated"
         @submit="onSubmit"
       >
         <UFormField
