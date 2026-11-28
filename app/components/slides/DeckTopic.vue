@@ -1,0 +1,87 @@
+<script setup lang="ts">
+import type { DeckInfo } from '#shared/types/domain'
+
+const props = defineProps<{ deck: DeckInfo }>()
+const emit = defineEmits<{ updated: [deck: DeckInfo] }>()
+
+const { t } = useI18n()
+const toast = useToast()
+const apiError = useApiError()
+const analysing = ref(false)
+
+const topic = computed(() => props.deck.topic)
+
+async function analyse() {
+  analysing.value = true
+  try {
+    const updated = await $fetch<DeckInfo>(`/api/decks/${props.deck.id}/topic`, { method: 'POST' })
+    if (updated.topic.status !== 'ready') {
+      toast.add({ title: t(`slides.topic.status.${updated.topic.status}`), color: 'warning', icon: 'i-lucide-sparkles' })
+    }
+    emit('updated', updated)
+  }
+  catch (error) {
+    apiError.notify(error)
+  }
+  finally {
+    analysing.value = false
+  }
+}
+</script>
+
+<template>
+  <div
+    class="space-y-2 text-sm"
+    data-testid="deck-topic"
+    :data-status="topic.status"
+  >
+    <template v-if="topic.status === 'ready'">
+      <p
+        class="text-muted"
+        data-testid="deck-topic-summary"
+      >
+        <UIcon
+          name="i-lucide-sparkles"
+          class="mr-1 inline-block size-3.5 align-[-0.125em] text-primary"
+          :aria-label="t('slides.topic.label')"
+        />
+        {{ topic.summary }}
+      </p>
+      <ul
+        v-if="topic.keywords.length"
+        class="flex flex-wrap gap-1"
+        :aria-label="t('slides.topic.keywords')"
+      >
+        <li
+          v-for="keyword in topic.keywords"
+          :key="keyword"
+        >
+          <UBadge
+            color="neutral"
+            variant="soft"
+            size="sm"
+          >
+            {{ keyword }}
+          </UBadge>
+        </li>
+      </ul>
+    </template>
+    <div
+      v-else
+      class="flex flex-wrap items-center gap-2 text-muted"
+    >
+      <span>{{ t(`slides.topic.status.${topic.status}`) }}</span>
+      <UButton
+        v-if="topic.status === 'failed' || topic.status === 'disabled'"
+        size="xs"
+        variant="soft"
+        icon="i-lucide-sparkles"
+        :loading="analysing"
+        data-testid="deck-topic-analyse"
+        @click="analyse"
+      >
+        {{ topic.status === 'failed' ? t('slides.topic.retry') : t('slides.topic.analyse') }}
+      </UButton>
+    </div>
+  </div>
+</template>

@@ -10,6 +10,15 @@ export interface BlobStorage {
   delete: (key: string) => Promise<void>
 }
 
+/** Reads a whole blob into memory, or null if it does not exist. */
+export async function readBlob(storage: BlobStorage, key: string): Promise<Uint8Array | null> {
+  const stream = await storage.getStream(key)
+  if (!stream) return null
+  const chunks: Buffer[] = []
+  for await (const chunk of stream) chunks.push(chunk as Buffer)
+  return Buffer.concat(chunks)
+}
+
 export function createLocalStorage(rootDir: string): BlobStorage {
   const root = resolve(rootDir)
 

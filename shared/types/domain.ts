@@ -11,6 +11,19 @@ export type FeedbackSignal = typeof FEEDBACK_SIGNALS[number]
 export const FEEDBACK_TYPES = [...FEEDBACK_SIGNALS, 'question'] as const
 export type FeedbackType = typeof FEEDBACK_TYPES[number]
 
+/**
+ * AI topic analysis of an uploaded deck: `ready` (summary + keywords), `no_text` (no extractable
+ * text, e.g. scanned slides), `failed` (the AI request failed, can be retried), `disabled` (no API key).
+ */
+export const DECK_TOPIC_STATUSES = ['ready', 'no_text', 'failed', 'disabled'] as const
+export type DeckTopicStatus = typeof DECK_TOPIC_STATUSES[number]
+
+export interface DeckTopic {
+  status: DeckTopicStatus
+  summary: string | null
+  keywords: string[]
+}
+
 export interface PublicUser {
   id: string
   name: string
@@ -37,6 +50,7 @@ export interface DeckInfo {
   title: string
   pageCount: number
   sizeBytes: number
+  topic: DeckTopic
   createdAt: string
 }
 

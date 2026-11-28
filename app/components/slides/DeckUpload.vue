@@ -72,5 +72,12 @@ async function upload() {
     >
       {{ t('slides.upload') }}
     </UButton>
+    <p
+      v-if="uploading"
+      class="text-sm text-muted"
+      role="status"
+    >
+      {{ t('slides.analysing') }}
+    </p>
   </form>
 </template>

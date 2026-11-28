@@ -18,6 +18,9 @@ export default defineNuxtConfig({
     migrationsDir: '',
     uploadsDir: '',
     maxUploadMb: '',
+    openrouterApiKey: '',
+    openrouterModel: '',
+    openrouterBaseUrl: '',
     session: {
       // One year, in seconds.
       maxAge: 60 * 60 * 24 * 365,

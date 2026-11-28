@@ -148,7 +148,20 @@
     "jumpPlaceholder": "Slide",
     "go": "Go",
     "slideAlt": "Slide {n}",
-    "endOfPresentation": "End of presentation"
+    "endOfPresentation": "End of presentation",
+    "analysing": "Uploading and analysing the slide topic…",
+    "topic": {
+      "label": "Topic",
+      "keywords": "Key topics",
+      "analyse": "Analyse topic",
+      "retry": "Retry analysis",
+      "status": {
+        "ready": "Topic analysed",
+        "no_text": "No text found in these slides, so the topic could not be analysed.",
+        "failed": "The topic analysis failed.",
+        "disabled": "Topic analysis is not available (no AI configured)."
+      }
+    }
   },
   "join": {
     "title": "Join course",

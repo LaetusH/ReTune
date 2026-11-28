@@ -45,10 +45,14 @@ Notes on versions:
 - Schema: `server/database/schema.ts` (ULID string ids, `datetime(3)` timestamps, snake_case columns). Change it, then `npm run db:generate` and commit the SQL in `server/database/migrations/`.
 - `server/utils/db.ts` exposes `useDb()` (Drizzle over a mysql2 pool) and `schema`.
 - `server/plugins/migrate.ts` applies migrations on startup (retrying the connection for 30 s). Nitro does not await async plugins, so `server/middleware/0.db-ready.ts` makes requests wait for it.
-- Settings come from `server/utils/config.ts`: `runtimeConfig` (`NUXT_DATABASE_URL`, `NUXT_MIGRATIONS_DIR`, `NUXT_UPLOADS_DIR`, `NUXT_MAX_UPLOAD_MB`) with the plain `.env.example` names as fallback.
+- Settings come from `server/utils/config.ts`: `runtimeConfig` (`NUXT_DATABASE_URL`, `NUXT_MIGRATIONS_DIR`, `NUXT_UPLOADS_DIR`, `NUXT_MAX_UPLOAD_MB`, `NUXT_OPENROUTER_API_KEY`, `NUXT_OPENROUTER_MODEL`, `NUXT_OPENROUTER_BASE_URL`) with the plain `.env.example` names as fallback.
 
 ### Docker
 - `Dockerfile` (multi-stage, non-root, healthcheck on `/api/health`) and `compose.yml` (app + MariaDB). `compose.dev.yml` runs only MariaDB on port 3306 (`--profile tools` adds adminer on 8080).
+
+### AI (OpenRouter)
+- `server/utils/openRouter.ts`: `completeJson({ name, system, user, jsonSchema, schema })` sends one chat completion with a strict `json_schema` response format (plain `fetch`, timeout) and validates the reply with zod; every failure throws `AiError` so callers can fall back. `aiEnabled()` is false without an API key.
+- Keep the JSON schemas sent to the model simple (no length constraints); trim/cap in the zod schema instead.
 
 ## Testing
 
@@ -56,6 +60,7 @@ Notes on versions:
 - `tests/setup/globalSetup.ts` (e2e only) builds the app **once** into `.nuxt/test/e2e` in a child process and starts the database: `TEST_DATABASE_URL` if set (CI), otherwise a `mariadb:11.8` testcontainer (Docker must run). Migrations are applied and the URL is exported as `DATABASE_URL`.
   - `E2E_SKIP_BUILD=1 npm run test:e2e` reuses the previous build when iterating on tests only.
 - Each e2e file calls `setupE2e()` (`tests/setup/e2e.ts`), which starts a server from the shared build. Use `resetDb()` from `tests/setup/database.ts` in `beforeEach` for DB-backed tests. In-memory server state (rate limits, cooldowns) is per server process, so use unique names per test.
+- AI: `globalSetup` starts an OpenRouter mock (`tests/fixtures/openRouterMock.ts`, deterministic answers per schema name, `MOCK_FAIL` / `MOCK_GARBAGE` markers in the prompt, request log via `mockRequests(inject('openRouterMockUrl'))`) and points every server at it with an empty key. `setupE2e({ ai: true })` sets a key for that suite.
 - Playwright: `tests/e2e/browser`, its own global setup builds the app, starts the DB and a server on port 3100.
 
 ### Identity
@@ -97,6 +102,7 @@ Notes on versions:
 - Upload `POST /api/courses/:id/decks` (owner, multipart `file` + optional `title`): `Content-Length` checked early and the buffer again (`MAX_UPLOAD_MB`), `%PDF-` magic + pdf-lib parse for `pageCount` (`server/utils/decks.ts`). Files go through `server/utils/storage.ts` (`BlobStorage`: `put`/`getStream`/`delete`, local FS at `${UPLOADS_DIR}/decks/{id}.pdf`; swap for S3 later). Named `useBlobStorage()` because Nitro already auto-imports `useStorage`.
 - `GET /api/courses/:id/decks`, `DELETE /api/decks/:id` (409 `deck_in_use` while a live lecture uses it), `GET /api/decks/:id/file` (members, `private, max-age=3600`).
 - `PATCH /api/lectures/:id { deckId | null }` → slide 0 + `deck.changed`. `PUT /api/lectures/:id/slide { index }` → `clampSlide` (`shared/utils/slides.ts`), persist, `slide.changed`. Feedback is stamped with `currentSlide`.
+- **Topic analysis** (`server/utils/deckTopic.ts`): on upload, `extractPdfText` (`server/utils/pdfText.ts`, pdfjs-dist legacy build, worker on the main thread via `globalThis.pdfjsWorker`) reads the slide text, which goes with course/deck title to the model; `summary` + `keywords` are stored on the deck (`topic_*` columns, keywords newline-separated) and returned as `DeckInfo.topic` with a status (`ready` / `no_text` / `failed` / `disabled`). Failures never fail the upload. `POST /api/decks/:id/topic` (owner) re-runs it. UI: `SlidesDeckTopic` in `SlidesDeckList`.
 - Client: `usePdfDocument(url)` / `loadPdf` (pdfjs-dist loaded client-only, worker via `?url` import, cached per URL), `SlidesPdfSlide` (`PdfSlide.client.vue`: canvas at devicePixelRatio, ResizeObserver, cancels stale renders, "End of presentation" placeholder, exposes `data-page` = requested and `data-rendered` = drawn page). The same component renders presenter current/next and the beamer.
 - `useSlideControl(lectureId, { initial, pageCount })`: optimistic index, one `PUT` in flight with coalescing, pushes applied when idle. `useSlideKeyboard` (→ ↓ Space PageDown / ← ↑ PageUp / Home / End) is used by `SlidesSlideControls` (presenter) and the screen view, so a clicker works in either window. `useFullscreen` needs a user gesture (overlay click or `F`).
 

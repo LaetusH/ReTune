@@ -11,7 +11,7 @@ import {
   varchar,
 } from 'drizzle-orm/mysql-core'
 import { ulid } from 'ulid'
-import { FEEDBACK_TYPES, LECTURE_STATUSES, ROLES } from '../../shared/types/domain'
+import { DECK_TOPIC_STATUSES, FEEDBACK_TYPES, LECTURE_STATUSES, ROLES } from '../../shared/types/domain'
 
 const id = () => varchar('id', { length: 26 }).primaryKey().$defaultFn(() => ulid())
 const ref = (name: string) => varchar(name, { length: 26 })
@@ -56,6 +56,10 @@ export const decks = mysqlTable('decks', {
   fileKey: varchar('file_key', { length: 255 }).notNull(),
   pageCount: int('page_count').notNull(),
   sizeBytes: int('size_bytes').notNull(),
+  topicStatus: mysqlEnum('topic_status', DECK_TOPIC_STATUSES).notNull().default('disabled'),
+  topicSummary: varchar('topic_summary', { length: 1000 }),
+  /** Newline-separated (no JSON columns). */
+  topicKeywords: varchar('topic_keywords', { length: 500 }),
   createdAt: createdAt(),
 }, t => [
   index('decks_course_idx').on(t.courseId),

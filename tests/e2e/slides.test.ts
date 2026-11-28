@@ -2,29 +2,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { fetch } from '@nuxt/test-utils/e2e'
 import { setupE2e } from '../setup/e2e'
 import { resetDb } from '../setup/database'
-import type { Client } from '../fixtures/users'
-import { client, createSession, login, uniqueName } from '../fixtures/users'
+import { login, uniqueName } from '../fixtures/users'
+import { upload, world } from '../fixtures/decks'
 import { makePdf } from '../fixtures/makePdf'
 import type { WsClient } from '../fixtures/ws'
 import { wsClient } from '../fixtures/ws'
-
-async function upload(owner: Client, courseId: string, data: Uint8Array | string, filename = 'slides.pdf', title?: string) {
-  const form = new FormData()
-  form.append('file', new Blob([data as BlobPart], { type: 'application/pdf' }), filename)
-  if (title !== undefined) form.append('title', title)
-  const res = await fetch(`/api/courses/${courseId}/decks`, { method: 'POST', body: form, headers: { cookie: owner.cookie } })
-  return { status: res.status, body: await res.json().catch(() => null) }
-}
-
-async function world() {
-  const ownerCookie = await createSession(uniqueName('own'), 'lecturer')
-  const owner = client(ownerCookie)
-  const studentCookie = await createSession(uniqueName('stu'), 'student')
-  const student = client(studentCookie)
-  const course = (await owner.post('/api/courses', { title: 'Graphics' })).body
-  await student.post('/api/courses/join', { code: course.joinCode })
-  return { owner, ownerCookie, student, studentCookie, course }
-}
 
 describe('decks', async () => {
   await setupE2e()
@@ -167,5 +149,18 @@ describe('slides', async () => {
     const otherCourse = (await owner.post('/api/courses', { title: 'Other' })).body
     const foreign = (await upload(owner, otherCourse.id, await makePdf(1))).body
     expect((await owner.patch(`/api/lectures/${lecture.id}`, { deckId: foreign.id })).status).toBe(404)
+  })
+})
+
+describe('deck topics without AI', async () => {
+  await setupE2e()
+  beforeEach(() => resetDb())
+
+  it('marks the topic as disabled', async () => {
+    const { owner, course } = await world()
+    const res = await upload(owner, course.id, await makePdf(2, { texts: ['Anything'] }))
+    expect(res.body.topic).toEqual({ status: 'disabled', summary: null, keywords: [] })
+    const retried = await owner.post(`/api/decks/${res.body.id}/topic`)
+    expect(retried.body.topic.status).toBe('disabled')
   })
 })

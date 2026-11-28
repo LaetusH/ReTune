@@ -222,6 +222,7 @@ async function onEnded() {
               :decks="decks"
               selectable
               @select="chooseDeck"
+              @updated="refreshDecks()"
             />
             <SlidesDeckUpload
               :course-id="lecture.course.id"
@@ -253,6 +254,7 @@ async function onEnded() {
               selectable
               :selected-id="deck?.id"
               @select="chooseDeck"
+              @updated="refreshDecks()"
             />
             <SlidesDeckUpload
               :course-id="lecture.course.id"

@@ -81,6 +81,7 @@ useHead({ title: () => course.value?.title ?? t('course.title') })
               :decks="course.decks ?? []"
               deletable
               @deleted="refresh()"
+              @updated="refresh()"
             />
             <SlidesDeckUpload
               :course-id="course.id"

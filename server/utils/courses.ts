@@ -72,6 +72,7 @@ export function toDeckInfo(deck: DeckRow): DeckInfo {
     title: deck.title,
     pageCount: deck.pageCount,
     sizeBytes: deck.sizeBytes,
+    topic: toDeckTopic(deck),
     createdAt: deck.createdAt.toISOString(),
   }
 }

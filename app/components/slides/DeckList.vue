@@ -13,6 +13,8 @@ defineProps<{
 const emit = defineEmits<{
   select: [deckId: string]
   deleted: [deckId: string]
+  /** The topic analysis was re-run. */
+  updated: [deck: DeckInfo]
 }>()
 
 const { t } = useI18n()
@@ -49,46 +51,53 @@ async function remove(deck: DeckInfo) {
       <li
         v-for="deck in decks"
         :key="deck.id"
-        class="flex items-center justify-between gap-3 px-4 py-3"
+        class="space-y-2 px-4 py-3"
         data-testid="deck"
       >
-        <div class="flex min-w-0 items-center gap-3">
-          <UIcon
-            name="i-lucide-file-text"
-            class="size-5 shrink-0 text-muted"
-          />
-          <div class="min-w-0">
-            <p class="truncate font-medium">
-              {{ deck.title }}
-            </p>
-            <p class="text-xs text-muted">
-              {{ t('slides.pages', { n: deck.pageCount }, deck.pageCount) }}
-              · {{ t('slides.size', { size: $n(deck.sizeBytes / 1048576, 'decimal') }) }}
-            </p>
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex min-w-0 items-center gap-3">
+            <UIcon
+              name="i-lucide-file-text"
+              class="size-5 shrink-0 text-muted"
+            />
+            <div class="min-w-0">
+              <p class="truncate font-medium">
+                {{ deck.title }}
+              </p>
+              <p class="text-xs text-muted">
+                {{ t('slides.pages', { n: deck.pageCount }, deck.pageCount) }}
+                · {{ t('slides.size', { size: $n(deck.sizeBytes / 1048576, 'decimal') }) }}
+              </p>
+            </div>
+          </div>
+          <div class="flex shrink-0 items-center gap-2">
+            <UButton
+              v-if="selectable"
+              size="sm"
+              :variant="selectedId === deck.id ? 'solid' : 'soft'"
+              icon="i-lucide-presentation"
+              :disabled="selectedId === deck.id"
+              @click="emit('select', deck.id)"
+            >
+              {{ selectedId === deck.id ? t('slides.presenting') : t('slides.present') }}
+            </UButton>
+            <UButton
+              v-if="deletable"
+              size="sm"
+              color="error"
+              variant="ghost"
+              icon="i-lucide-trash-2"
+              :loading="deleting === deck.id"
+              :aria-label="t('common.delete')"
+              @click="remove(deck)"
+            />
           </div>
         </div>
-        <div class="flex shrink-0 items-center gap-2">
-          <UButton
-            v-if="selectable"
-            size="sm"
-            :variant="selectedId === deck.id ? 'solid' : 'soft'"
-            icon="i-lucide-presentation"
-            :disabled="selectedId === deck.id"
-            @click="emit('select', deck.id)"
-          >
-            {{ selectedId === deck.id ? t('slides.presenting') : t('slides.present') }}
-          </UButton>
-          <UButton
-            v-if="deletable"
-            size="sm"
-            color="error"
-            variant="ghost"
-            icon="i-lucide-trash-2"
-            :loading="deleting === deck.id"
-            :aria-label="t('common.delete')"
-            @click="remove(deck)"
-          />
-        </div>
+        <SlidesDeckTopic
+          class="pl-8"
+          :deck="deck"
+          @updated="emit('updated', $event)"
+        />
       </li>
     </ul>
   </div>

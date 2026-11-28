@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { FEEDBACK_TYPES } from './domain'
+import { DECK_TOPIC_STATUSES, FEEDBACK_TYPES } from './domain'
 
 /* ---------- Topics ---------- */
 
@@ -36,6 +36,11 @@ const deckInfoSchema = z.object({
   title: z.string(),
   pageCount: z.number().int(),
   sizeBytes: z.number().int(),
+  topic: z.object({
+    status: z.enum(DECK_TOPIC_STATUSES),
+    summary: z.string().nullable(),
+    keywords: z.array(z.string()),
+  }),
   createdAt: z.string(),
 })
 
