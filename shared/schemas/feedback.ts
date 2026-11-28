@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { FEEDBACK_TYPES } from '../types/domain'
+import { FEEDBACK_TYPES, QUESTION_CATEGORIES } from '../types/domain'
 import { idSchema } from './common'
 
 export const QUESTION_MAX = 500
@@ -28,7 +28,11 @@ export interface QuestionFormInput {
   text: string
 }
 
-export const answerQuestionSchema = z.object({ answered: z.literal(true) })
+/** Lecturer: mark answered and/or override the moderation category. */
+export const updateQuestionSchema = z.object({
+  answered: z.literal(true).optional(),
+  moderation: z.enum(QUESTION_CATEGORIES).optional(),
+}).refine(v => v.answered !== undefined || v.moderation !== undefined, { error: 'validation.invalid' })
 
 export const questionParamsSchema = z.object({ id: idSchema, eventId: idSchema })
 

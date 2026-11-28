@@ -12,13 +12,16 @@ export interface MockChatRequest {
 /** Markers in the prompt that make the mock misbehave. */
 export const MOCK_FAIL = 'MOCK_FAIL'
 export const MOCK_GARBAGE = 'MOCK_GARBAGE'
+/** Delays the answer, e.g. to observe a pending question. */
+export const MOCK_SLOW = 'MOCK_SLOW'
+export const MOCK_SLOW_MS = 1_500
 
 function reply(content: string) {
   return { id: 'mock', choices: [{ index: 0, message: { role: 'assistant', content }, finish_reason: 'stop' }] }
 }
 
 /** Deterministic answers derived from the prompt, so tests can check what was sent. */
-function answer(request: MockChatRequest): { status: number, body: unknown } {
+function answer(request: MockChatRequest): { status: number, body: unknown, delayMs?: number } {
   const prompt = request.messages.find(m => m.role === 'user')?.content ?? ''
   if (prompt.includes(MOCK_FAIL)) return { status: 500, body: { error: { message: 'mock failure' } } }
   if (prompt.includes(MOCK_GARBAGE)) return { status: 200, body: reply('this is not json') }
@@ -28,6 +31,18 @@ function answer(request: MockChatRequest): { status: number, body: unknown } {
       const firstSlide = /--- Slide \d+ ---\n(.*)/.exec(prompt)?.[1]?.trim() ?? ''
       // Fenced on purpose: the client must cope with Markdown around the JSON.
       return { status: 200, body: reply(`\`\`\`json\n${JSON.stringify({ summary: `Slides about ${firstSlide}`, keywords: ['Mock', ' Mock ', firstSlide] })}\n\`\`\``) }
+    }
+    case 'question_moderation': {
+      // Question words decide: "meme"/"lol" → spam, "pizza" → low value, "exam" → administrative, else useful.
+      const question = /<question>([\s\S]*)<\/question>/.exec(prompt)?.[1] ?? ''
+      const result = /meme|lol/i.test(question)
+        ? { category: 'spam', reason: 'Meme' }
+        : /pizza/i.test(question)
+          ? { category: 'low_value', reason: 'Off-topic' }
+          : /exam/i.test(question)
+            ? { category: 'administrative', reason: 'Exam organisation' }
+            : { category: 'useful', reason: 'Question about the lecture' }
+      return { status: 200, body: reply(JSON.stringify(result)), delayMs: question.includes(MOCK_SLOW) ? MOCK_SLOW_MS : 0 }
     }
     default:
       return { status: 400, body: { error: { message: 'unknown schema' } } }
@@ -55,7 +70,8 @@ export async function startOpenRouterMock() {
     for await (const chunk of req) raw += chunk
     const request = { ...JSON.parse(raw), authorization: req.headers.authorization } as MockChatRequest
     requests.push(request)
-    const { status, body } = answer(request)
+    const { status, body, delayMs } = answer(request)
+    if (delayMs) await new Promise(resolve => setTimeout(resolve, delayMs))
     send(status, body)
   })
   await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))

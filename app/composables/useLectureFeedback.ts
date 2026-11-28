@@ -1,4 +1,4 @@
-import type { FeedbackEvent, FeedbackList } from '#shared/types/domain'
+import type { FeedbackEvent, FeedbackList, QuestionCategory } from '#shared/types/domain'
 import { topics } from '#shared/types/realtime'
 import { aggregate as aggregateFeedback, FEEDBACK_WINDOW_MS } from '#shared/utils/feedbackAggregate'
 
@@ -51,6 +51,25 @@ export function useLectureFeedback(lectureId: MaybeRefOrGetter<string>) {
     }
   }
 
+  /** Lecturer override of the AI moderation (optimistic). */
+  async function setModeration(eventId: string, moderation: QuestionCategory) {
+    const event = events.value.find(e => e.id === eventId)
+    if (!event || event.type !== 'question') return
+    const previous = { moderation: event.moderation, moderationReason: event.moderationReason, moderationSource: event.moderationSource }
+    Object.assign(event, { moderation, moderationReason: null, moderationSource: 'lecturer' })
+    try {
+      const updated = await $fetch<FeedbackEvent>(`/api/lectures/${id.value}/questions/${eventId}`, {
+        method: 'PATCH',
+        body: { moderation },
+      })
+      upsert([updated])
+    }
+    catch (error) {
+      Object.assign(event, previous)
+      apiError.notify(error)
+    }
+  }
+
   if (import.meta.client) {
     let resync: ReturnType<typeof setTimeout> | null = null
     realtime.subscribe(topics.lectureFeedback(id.value), (message) => {
@@ -69,6 +88,16 @@ export function useLectureFeedback(lectureId: MaybeRefOrGetter<string>) {
         const event = events.value.find(e => e.id === message.eventId)
         if (event) event.answeredAt = message.answeredAt
       }
+      if (message.type === 'question.moderated') {
+        const event = events.value.find(e => e.id === message.eventId)
+        if (event) {
+          Object.assign(event, {
+            moderation: message.moderation,
+            moderationReason: message.moderationReason,
+            moderationSource: message.moderationSource,
+          })
+        }
+      }
     })
     realtime.onReconnect(() => {
       // Re-fetch everything since the window start plus all questions' states.
@@ -81,5 +110,5 @@ export function useLectureFeedback(lectureId: MaybeRefOrGetter<string>) {
   const aggregate = computed(() => aggregateFeedback(events.value, now.value, FEEDBACK_WINDOW_MS, enrolled.value))
   const questions = computed(() => events.value.filter(e => e.type === 'question'))
 
-  return { events, enrolled, loaded, aggregate, questions, markAnswered, reload: () => load() }
+  return { events, enrolled, loaded, aggregate, questions, now, markAnswered, setModeration, reload: () => load() }
 }

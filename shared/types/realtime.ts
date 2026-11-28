@@ -1,12 +1,12 @@
 import { z } from 'zod'
-import { DECK_TOPIC_STATUSES, FEEDBACK_TYPES } from './domain'
+import { DECK_TOPIC_STATUSES, FEEDBACK_TYPES, MODERATION_SOURCES, QUESTION_MODERATIONS } from './domain'
 
 /* ---------- Topics ---------- */
 
 export const topics = {
   /** Owner or enrolled. Carries `lecture.started`, `lecture.ended`. */
   course: (courseId: string) => `course:${courseId}` as const,
-  /** Course owner only. Carries `feedback.created`, `question.answered`. */
+  /** Course owner only. Carries `feedback.created`, `question.answered`, `question.moderated`. */
   lectureFeedback: (lectureId: string) => `lecture:${lectureId}:feedback` as const,
   /** Owner and enrolled. Carries `slide.changed`, `deck.changed`, `lecture.ended`. */
   lectureSlides: (lectureId: string) => `lecture:${lectureId}:slides` as const,
@@ -51,6 +51,9 @@ const feedbackEventSchema = z.object({
   slideIndex: z.number().int().nullable(),
   text: z.string().nullable(),
   answeredAt: z.string().nullable(),
+  moderation: z.enum(QUESTION_MODERATIONS).nullable(),
+  moderationReason: z.string().nullable(),
+  moderationSource: z.enum(MODERATION_SOURCES).nullable(),
   createdAt: z.string(),
 })
 
@@ -59,6 +62,14 @@ export const realtimeMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('lecture.ended'), courseId: z.string(), lectureId: z.string() }),
   z.object({ type: z.literal('feedback.created'), lectureId: z.string(), event: feedbackEventSchema }),
   z.object({ type: z.literal('question.answered'), lectureId: z.string(), eventId: z.string(), answeredAt: z.string() }),
+  z.object({
+    type: z.literal('question.moderated'),
+    lectureId: z.string(),
+    eventId: z.string(),
+    moderation: z.enum(QUESTION_MODERATIONS),
+    moderationReason: z.string().nullable(),
+    moderationSource: z.enum(MODERATION_SOURCES),
+  }),
   z.object({ type: z.literal('slide.changed'), lectureId: z.string(), index: z.number().int() }),
   z.object({ type: z.literal('deck.changed'), lectureId: z.string(), deck: deckInfoSchema.nullable(), index: z.number().int() }),
 ])

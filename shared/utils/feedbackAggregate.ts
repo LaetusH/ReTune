@@ -1,5 +1,6 @@
 import type { FeedbackEvent, FeedbackSignal } from '../types/domain'
 import { FEEDBACK_SIGNALS } from '../types/domain'
+import { isQuestionVisible } from './questionModeration'
 
 export const FEEDBACK_WINDOW_MS = 120_000
 
@@ -15,11 +16,12 @@ export interface FeedbackAggregate {
    * 0 when nobody signalled pace.
    */
   balance: number
-  /** Unanswered questions (not windowed). */
+  /** Unanswered questions the lecturer sees by default (not windowed; filtered ones excluded). */
   openQuestions: number
 }
 
 type AggregatableEvent = Pick<FeedbackEvent, 'userId' | 'type' | 'createdAt' | 'answeredAt'>
+  & Partial<Pick<FeedbackEvent, 'moderation'>>
 
 /**
  * Aggregates feedback relative to `now` (server-aligned ms). An event counts if
@@ -36,7 +38,8 @@ export function aggregate(
   let openQuestions = 0
 
   for (const event of events) {
-    if (event.type === 'question' && !event.answeredAt) openQuestions++
+    if (event.type === 'question' && !event.answeredAt
+      && isQuestionVisible({ moderation: event.moderation ?? null, createdAt: event.createdAt }, now)) openQuestions++
     const age = now - Date.parse(event.createdAt)
     if (!(age < windowMs)) continue
     active.add(event.userId)

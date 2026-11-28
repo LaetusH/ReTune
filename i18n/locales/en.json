@@ -198,7 +198,24 @@
       "empty": "No questions yet.",
       "onSlide": "slide {n}",
       "markAnswered": "Mark answered",
-      "answered": "Answered"
+      "answered": "Answered",
+      "showAll": "Show all ({n} hidden)",
+      "hideFiltered": "Hide filtered",
+      "checking": "Checking…",
+      "movedByYou": "Moved by you",
+      "aiReason": "AI: {reason}",
+      "categories": {
+        "useful": "On-topic",
+        "administrative": "Administrative",
+        "low_value": "Low value",
+        "spam": "Spam & memes"
+      },
+      "actions": {
+        "useful": "Move to on-topic",
+        "administrative": "Move to administrative",
+        "low_value": "Move to low value",
+        "spam": "Move to spam & memes"
+      }
     },
     "panel": {
       "title": "Live feedback"

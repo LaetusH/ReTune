@@ -24,6 +24,19 @@ export interface DeckTopic {
   keywords: string[]
 }
 
+/**
+ * Moderation of a question: `pending` while the AI classifies it, then one of the categories.
+ * `useful` (on-topic) and `administrative` questions are shown to the lecturer by default, in separate
+ * sections; `low_value` and `spam` only with "show all".
+ */
+export const QUESTION_CATEGORIES = ['useful', 'administrative', 'low_value', 'spam'] as const
+export type QuestionCategory = typeof QUESTION_CATEGORIES[number]
+export const QUESTION_MODERATIONS = ['pending', ...QUESTION_CATEGORIES] as const
+export type QuestionModeration = typeof QUESTION_MODERATIONS[number]
+/** `fallback`: no AI configured, or the AI request failed (the question counts as useful). */
+export const MODERATION_SOURCES = ['ai', 'lecturer', 'fallback'] as const
+export type ModerationSource = typeof MODERATION_SOURCES[number]
+
 export interface PublicUser {
   id: string
   name: string
@@ -91,6 +104,10 @@ export interface FeedbackEvent {
   slideIndex: number | null
   text: string | null
   answeredAt: string | null
+  /** Questions only; null for signals. */
+  moderation: QuestionModeration | null
+  moderationReason: string | null
+  moderationSource: ModerationSource | null
   createdAt: string
 }
 

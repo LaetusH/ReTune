@@ -20,6 +20,9 @@ export function toFeedbackEvent(row: FeedbackEventRow): FeedbackEvent {
     slideIndex: row.slideIndex,
     text: row.text,
     answeredAt: row.answeredAt?.toISOString() ?? null,
+    moderation: row.moderation,
+    moderationReason: row.moderationReason,
+    moderationSource: row.moderationSource,
     createdAt: row.createdAt.toISOString(),
   }
 }

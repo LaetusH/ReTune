@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import en from '../../i18n/locales/en.json'
 import { ERROR_CODES } from '../../shared/types/errors'
-import { DECK_TOPIC_STATUSES, FEEDBACK_TYPES, ROLES } from '../../shared/types/domain'
+import { DECK_TOPIC_STATUSES, FEEDBACK_TYPES, QUESTION_CATEGORIES, ROLES } from '../../shared/types/domain'
 
 const root = fileURLToPath(new URL('../..', import.meta.url))
 const appDir = join(root, 'app')
@@ -38,6 +38,7 @@ const dynamicKeys: Record<string, readonly string[]> = {
   'feedback.typesShort.*': FEEDBACK_TYPES,
   'errors.*': ERROR_CODES,
   'slides.topic.status.*': DECK_TOPIC_STATUSES,
+  'feedback.questions.categories.*': QUESTION_CATEGORIES,
 }
 
 const staticKey = /(?<![\w.])\$?t\(\s*'([^']+)'/g

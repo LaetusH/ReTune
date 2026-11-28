@@ -1,5 +1,6 @@
 import { spawn, execSync } from 'node:child_process'
 import { startTestDatabase } from '../../setup/database'
+import { startOpenRouterMock } from '../../fixtures/openRouterMock'
 import { rootDir } from '../../setup/paths'
 
 async function waitForServer(url: string, timeoutMs: number) {
@@ -17,7 +18,7 @@ async function waitForServer(url: string, timeoutMs: number) {
   throw new Error(`Server at ${url} did not become ready`)
 }
 
-/** Builds the app, starts a test database and the built server on PLAYWRIGHT_PORT. */
+/** Builds the app, starts a test database, the OpenRouter mock and the built server on PLAYWRIGHT_PORT. */
 export default async function globalSetup() {
   const port = Number(process.env.PLAYWRIGHT_PORT ?? 3100)
 
@@ -27,6 +28,7 @@ export default async function globalSetup() {
 
   const db = await startTestDatabase()
   process.env.DATABASE_URL = db.url
+  const openRouter = await startOpenRouterMock()
 
   const server = spawn(process.execPath, ['.output/server/index.mjs'], {
     cwd: rootDir,
@@ -37,6 +39,9 @@ export default async function globalSetup() {
       DATABASE_URL: db.url,
       NUXT_DATABASE_URL: db.url,
       UPLOADS_DIR: './.data/playwright-uploads',
+      // AI features on, answered by the local mock.
+      NUXT_OPENROUTER_API_KEY: 'test-key',
+      NUXT_OPENROUTER_BASE_URL: openRouter.url,
       NUXT_APP_SECRET: process.env.NUXT_APP_SECRET ?? 'playwright-secret-at-least-32-characters-long',
     },
   })
@@ -45,6 +50,7 @@ export default async function globalSetup() {
 
   return async () => {
     server.kill()
+    await openRouter.stop()
     await db.stop()
   }
 }

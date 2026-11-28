@@ -47,6 +47,18 @@ describe('feedback', async () => {
     expect((await student.post(`/api/lectures/${lecture.id}/feedback`, { type: 'question', text: 'Q4' })).status).toBe(429)
   })
 
+  it('without AI, questions count as useful right away', async () => {
+    const { owner, student, lecture } = await liveLecture()
+    const q = (await student.post(`/api/lectures/${lecture.id}/feedback`, { type: 'question', text: 'lol meme' })).body.event
+    expect(q).toMatchObject({ moderation: 'useful', moderationSource: 'fallback', moderationReason: null })
+    const signal = (await student.post(`/api/lectures/${lecture.id}/feedback`, { type: 'too_fast' })).body.event
+    expect(signal.moderation).toBeNull()
+    // The lecturer can still move it; an empty update is rejected.
+    const moved = await owner.patch(`/api/lectures/${lecture.id}/questions/${q.id}`, { moderation: 'spam' })
+    expect(moved.body).toMatchObject({ moderation: 'spam', moderationSource: 'lecturer' })
+    expect((await owner.patch(`/api/lectures/${lecture.id}/questions/${q.id}`, {})).status).toBe(400)
+  })
+
   it('validates question text', async () => {
     const { student, lecture } = await liveLecture()
     const res = await student.post(`/api/lectures/${lecture.id}/feedback`, { type: 'question', text: '  ' })

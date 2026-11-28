@@ -11,7 +11,7 @@ import {
   varchar,
 } from 'drizzle-orm/mysql-core'
 import { ulid } from 'ulid'
-import { DECK_TOPIC_STATUSES, FEEDBACK_TYPES, LECTURE_STATUSES, ROLES } from '../../shared/types/domain'
+import { DECK_TOPIC_STATUSES, FEEDBACK_TYPES, LECTURE_STATUSES, MODERATION_SOURCES, QUESTION_MODERATIONS, ROLES } from '../../shared/types/domain'
 
 const id = () => varchar('id', { length: 26 }).primaryKey().$defaultFn(() => ulid())
 const ref = (name: string) => varchar(name, { length: 26 })
@@ -87,6 +87,10 @@ export const feedbackEvents = mysqlTable('feedback_events', {
   slideIndex: int('slide_index'),
   text: varchar('text', { length: 500 }),
   answeredAt: timestamp('answered_at'),
+  /** Questions only. */
+  moderation: mysqlEnum('moderation', QUESTION_MODERATIONS),
+  moderationReason: varchar('moderation_reason', { length: 120 }),
+  moderationSource: mysqlEnum('moderation_source', MODERATION_SOURCES),
   createdAt: createdAt(),
 }, t => [
   index('feedback_lecture_created_idx').on(t.lectureId, t.createdAt),

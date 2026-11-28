@@ -75,7 +75,45 @@ test('a press the server rejects (cooldown after reload) tells the student why',
   await student.reload()
   await expect(student.getByTestId('feedback-too_slow')).toBeEnabled()
   await student.getByTestId('feedback-too_slow').click()
-  await expect(student.getByText(/You already sent “Too slow”\. It was not counted again\. You can send it again in \d+ s\./)).toBeVisible()
+  // Scoped to the toast region: the toast's aria-live announcement can duplicate the text.
+  const notifications = student.getByRole('region', { name: /Notifications/ })
+  await expect(notifications.getByText(/You already sent “Too slow”\. It was not counted again\. You can send it again in \d+ s\./)).toBeVisible()
   await expect(student.getByTestId('feedback-too_slow')).toBeDisabled()
   await expect(lecturer.getByTestId('count-too_slow')).toHaveText('1')
+})
+
+test('spam questions are hidden until "Show all"; administrative ones get their own section', async ({ browser }) => {
+  const lecturer = await enterAs(browser, uniqueName('lec'), 'lecturer')
+  const code = await createCourse(lecturer, 'Moderated')
+  await lecturer.getByRole('button', { name: 'Start lecture' }).click()
+  await expect(lecturer).toHaveURL(/\/presenter$/)
+
+  const student = await enterAs(browser, uniqueName('stu'), 'student')
+  await student.getByLabel('Join code').fill(code)
+  await student.getByRole('button', { name: 'Join', exact: true }).click()
+  await student.getByRole('link', { name: 'Join live lecture' }).click()
+  for (const text of ['lol meme', 'What is an eigenvector?', 'When is the exam?']) {
+    await student.getByLabel('Your question').fill(text)
+    await student.getByRole('button', { name: 'Send question' }).click()
+    await expect(student.getByLabel('Your question')).toHaveValue('')
+  }
+
+  // The mock classifies "lol meme" as spam and "exam" as administrative: both real questions show, in separate sections.
+  const questions = lecturer.getByTestId('question')
+  await expect(lecturer.getByTestId('questions-on-topic')).toContainText('eigenvector')
+  await expect(lecturer.getByTestId('questions-administrative')).toContainText('When is the exam?')
+  await expect(lecturer.getByTestId('toggle-filtered')).toHaveText('Show all (1 hidden)')
+  await expect(questions.filter({ hasText: 'lol meme' })).toHaveCount(0)
+
+  await lecturer.getByTestId('toggle-filtered').click()
+  const spam = lecturer.getByTestId('questions-spam').getByTestId('question')
+  await expect(spam).toContainText('lol meme')
+  await expect(spam).toContainText('AI: Meme')
+
+  // The lecturer disagrees: it moves to the main list and stays there after hiding the filtered ones.
+  await spam.getByTestId('moderate-useful').click()
+  await expect(lecturer.getByTestId('questions-spam')).toHaveCount(0)
+  await lecturer.getByTestId('toggle-filtered').click()
+  await expect(questions.filter({ hasText: 'lol meme' })).toContainText('Moved by you')
+  await expect(lecturer.getByTestId('toggle-filtered')).toHaveCount(0)
 })

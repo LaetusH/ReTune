@@ -20,11 +20,13 @@ test('the lecturer uploads a PDF, presents it, and → advances the slide in bot
   await lecturer.getByTestId('deck-file').setInputFiles({
     name: 'Shaders.pdf',
     mimeType: 'application/pdf',
-    buffer: Buffer.from(await makePdf(pages)),
+    buffer: Buffer.from(await makePdf(pages, { texts: ['Vertex and fragment shaders'] })),
   })
   await lecturer.getByRole('button', { name: 'Upload' }).click()
   await expect(lecturer.getByTestId('deck')).toContainText('Shaders')
   await expect(lecturer.getByTestId('deck')).toContainText(`${pages} pages`)
+  // The topic is analysed on upload (answered by the OpenRouter mock).
+  await expect(lecturer.getByTestId('deck-topic-summary')).toContainText('Vertex and fragment shaders')
 
   // Start the lecture with the deck and open the presenter.
   await lecturer.getByRole('combobox').click()

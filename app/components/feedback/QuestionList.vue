@@ -1,70 +1,117 @@
 <script setup lang="ts">
-import type { FeedbackEvent } from '#shared/types/domain'
+import type { FeedbackEvent, QuestionCategory } from '#shared/types/domain'
+import type { QuestionVisibility } from '#shared/utils/questionModeration'
+import { questionVisibility } from '#shared/utils/questionModeration'
 
-const props = defineProps<{ questions: FeedbackEvent[] }>()
-const emit = defineEmits<{ answer: [eventId: string] }>()
+const props = defineProps<{
+  questions: FeedbackEvent[]
+  /** Server-aligned ms: pending questions are shown after a timeout. */
+  now: number
+}>()
+const emit = defineEmits<{
+  answer: [eventId: string]
+  moderate: [eventId: string, category: QuestionCategory]
+}>()
 
 const { t } = useI18n()
+const showAll = ref(false)
 
 /** Open questions first (oldest first), answered ones after. */
-const sorted = computed(() => [...props.questions].sort((a, b) => {
+function byOpenThenAge(a: FeedbackEvent, b: FeedbackEvent) {
   if (!a.answeredAt !== !b.answeredAt) return a.answeredAt ? 1 : -1
   return a.createdAt.localeCompare(b.createdAt)
-}))
+}
+
+interface Item {
+  question: FeedbackEvent
+  visibility: QuestionVisibility
+}
+
+const groups = computed(() => {
+  const result: Record<QuestionVisibility, Item[]> = { visible: [], administrative: [], pending: [], low_value: [], spam: [] }
+  for (const question of [...props.questions].sort(byOpenThenAge)) {
+    const visibility = questionVisibility(question, props.now)
+    result[visibility].push({ question, visibility })
+  }
+  return result
+})
+
+const hiddenCount = computed(() => groups.value.pending.length + groups.value.low_value.length + groups.value.spam.length)
+/** Pending questions join the main list (marked) when showing all. */
+const main = computed(() => (showAll.value ? [...groups.value.visible, ...groups.value.pending] : groups.value.visible))
+
+/** Administrative questions are never hidden; low value and spam only with "show all". */
+const sections = computed(() => (showAll.value ? ['administrative', 'low_value', 'spam'] as const : ['administrative'] as const)
+  .map(category => ({ category, items: groups.value[category] }))
+  .filter(section => section.items.length))
+const hasAdministrative = computed(() => groups.value.administrative.length > 0)
 </script>
 
 <template>
   <div data-testid="question-list">
-    <h3 class="mb-2 flex items-center gap-2 font-semibold">
-      <UIcon :name="FEEDBACK_ICONS.question" />
-      {{ t('feedback.questions.title') }}
-    </h3>
+    <div class="mb-2 flex items-center justify-between gap-2">
+      <h3 class="flex items-center gap-2 font-semibold">
+        <UIcon :name="FEEDBACK_ICONS.question" />
+        {{ t('feedback.questions.title') }}
+      </h3>
+      <UButton
+        v-if="hiddenCount || showAll"
+        size="xs"
+        color="neutral"
+        variant="ghost"
+        :icon="showAll ? 'i-lucide-eye-off' : 'i-lucide-eye'"
+        :aria-pressed="showAll"
+        data-testid="toggle-filtered"
+        @click="showAll = !showAll"
+      >
+        {{ showAll ? t('feedback.questions.hideFiltered') : t('feedback.questions.showAll', { n: hiddenCount }) }}
+      </UButton>
+    </div>
     <p
-      v-if="!questions.length"
+      v-if="!main.length && !hasAdministrative"
       class="text-sm text-muted"
     >
       {{ t('feedback.questions.empty') }}
     </p>
-    <ul
-      v-else
-      class="space-y-2"
+    <h4
+      v-if="main.length && hasAdministrative"
+      class="mb-2 text-sm font-medium text-muted"
     >
-      <li
-        v-for="q in sorted"
-        :key="q.id"
-        class="rounded-lg border border-default p-3"
-        :class="{ 'opacity-50': q.answeredAt }"
-        data-testid="question"
-      >
-        <p class="whitespace-pre-wrap break-words">
-          {{ q.text }}
-        </p>
-        <div class="mt-2 flex items-center justify-between gap-2 text-xs text-muted">
-          <span>
-            {{ $d(new Date(q.createdAt), 'time') }}
-            <template v-if="q.slideIndex !== null">
-              · {{ t('feedback.questions.onSlide', { n: q.slideIndex + 1 }) }}
-            </template>
-          </span>
-          <UButton
-            v-if="!q.answeredAt"
-            size="xs"
-            variant="soft"
-            icon="i-lucide-check"
-            data-testid="mark-answered"
-            @click="emit('answer', q.id)"
-          >
-            {{ t('feedback.questions.markAnswered') }}
-          </UButton>
-          <span
-            v-else
-            class="flex items-center gap-1"
-          >
-            <UIcon name="i-lucide-check-check" />
-            {{ t('feedback.questions.answered') }}
-          </span>
-        </div>
-      </li>
+      {{ t('feedback.questions.categories.useful') }} ({{ main.length }})
+    </h4>
+    <ul
+      v-if="main.length"
+      class="space-y-2"
+      data-testid="questions-on-topic"
+    >
+      <FeedbackQuestionItem
+        v-for="item in main"
+        :key="item.question.id"
+        :question="item.question"
+        :visibility="item.visibility"
+        @answer="emit('answer', $event)"
+        @moderate="(id, category) => emit('moderate', id, category)"
+      />
     </ul>
+    <section
+      v-for="section in sections"
+      :key="section.category"
+      class="mt-4"
+      :data-testid="`questions-${section.category}`"
+    >
+      <h4 class="mb-2 text-sm font-medium text-muted">
+        {{ t(`feedback.questions.categories.${section.category}`) }} ({{ section.items.length }})
+      </h4>
+      <ul class="space-y-2">
+        <FeedbackQuestionItem
+          v-for="item in section.items"
+          :key="item.question.id"
+          :question="item.question"
+          :visibility="item.visibility"
+          @answer="emit('answer', $event)"
+          @moderate="(id, category) => emit('moderate', id, category)"
+        />
+      </ul>
+    </section>
   </div>
 </template>

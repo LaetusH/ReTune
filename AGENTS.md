@@ -60,7 +60,7 @@ Notes on versions:
 - `tests/setup/globalSetup.ts` (e2e only) builds the app **once** into `.nuxt/test/e2e` in a child process and starts the database: `TEST_DATABASE_URL` if set (CI), otherwise a `mariadb:11.8` testcontainer (Docker must run). Migrations are applied and the URL is exported as `DATABASE_URL`.
   - `E2E_SKIP_BUILD=1 npm run test:e2e` reuses the previous build when iterating on tests only.
 - Each e2e file calls `setupE2e()` (`tests/setup/e2e.ts`), which starts a server from the shared build. Use `resetDb()` from `tests/setup/database.ts` in `beforeEach` for DB-backed tests. In-memory server state (rate limits, cooldowns) is per server process, so use unique names per test.
-- AI: `globalSetup` starts an OpenRouter mock (`tests/fixtures/openRouterMock.ts`, deterministic answers per schema name, `MOCK_FAIL` / `MOCK_GARBAGE` markers in the prompt, request log via `mockRequests(inject('openRouterMockUrl'))`) and points every server at it with an empty key. `setupE2e({ ai: true })` sets a key for that suite.
+- AI: `globalSetup` (and the Playwright global setup, with a key) starts an OpenRouter mock (`tests/fixtures/openRouterMock.ts`, deterministic answers per schema name (moderation: "meme"/"lol" → spam, "pizza" → low value, "exam" → administrative), `MOCK_FAIL` / `MOCK_GARBAGE` / `MOCK_SLOW` markers in the prompt, request log via `mockRequests(inject('openRouterMockUrl'))`) and points every server at it with an empty key. `setupE2e({ ai: true })` sets a key for that suite.
 - Playwright: `tests/e2e/browser`, its own global setup builds the app, starts the DB and a server on port 3100.
 
 ### Identity
@@ -92,10 +92,12 @@ Notes on versions:
 - Nuxt 4 `useFetch` data is shallow: pass `deep: true` when pushes mutate nested fields.
 
 ### Feedback
-- `POST /api/lectures/:id/feedback` (enrolled student, lecture live; `slideIndex` stamped from `lecture.currentSlide`), `GET /api/lectures/:id/feedback?since=` (owner; `{ events, enrolled, serverTime }`), `PATCH /api/lectures/:id/questions/:eventId` `{ answered: true }`.
+- `POST /api/lectures/:id/feedback` (enrolled student, lecture live; `slideIndex` stamped from `lecture.currentSlide`), `GET /api/lectures/:id/feedback?since=` (owner; `{ events, enrolled, serverTime }`), `PATCH /api/lectures/:id/questions/:eventId` `{ answered?: true, moderation?: category }`.
 - Cooldowns (`server/utils/feedback.ts`, built on `createRateLimiter`): 1 per signal type per student/lecture per 20 s, 3 questions per minute → `429 rate_limited` with `retryAfter`.
 - `aggregate(events, now, windowMs = 120 000, enrolled)` in `shared/utils/feedbackAggregate.ts` (pure, unit-tested): distinct students per signal, active students, pace balance, open questions.
 - Client: `useFeedbackSender` (student: send + cooldown countdowns), `useLectureFeedback` (lecturer: load, live pushes, re-sync, aggregate on the server clock). Components in `components/feedback/` are prop-driven: `FeedbackButtons`, `FeedbackQuestionForm`, `FeedbackMeter`, `FeedbackQuestionList`, `FeedbackPanel`. Icons/colours per type: `app/utils/feedbackUi.ts`.
+- **Question moderation**: questions are stored `pending` (with AI) and classified after the response via `event.waitUntil(moderateQuestion(id))` (`server/utils/questionModeration.ts`): course, lecture title, deck topic and slide go into the prompt, the model answers `useful` (on-topic) / `administrative` (exams, deadlines, organisation) / `low_value` / `spam` + a short reason, then `question.moderated` is published. Only a still-`pending` row is updated, so a lecturer override (`moderationSource: lecturer`) wins. Without AI, or on any AI failure/timeout (10 s), questions are `useful` with `moderationSource: fallback`. Signals have `moderation: null`.
+- Visibility is `questionVisibility(question, now)` (`shared/utils/questionModeration.ts`): `useful` (or legacy null) and `administrative` questions show by default, administrative ones in their own section; `low_value` / `spam` only with "show all"; `pending` ones appear after 30 s (fail open). `aggregate().openQuestions` counts visible ones only. `FeedbackQuestionList` has the "Show all (n hidden)" toggle, low-value/spam sections and per-question override buttons (`FeedbackQuestionItem`).
 - Icons come from `@iconify-json/lucide`, bundled by `@nuxt/icon` (no runtime requests to the Iconify API).
 
 ### Slides

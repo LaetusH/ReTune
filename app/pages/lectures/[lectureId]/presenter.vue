@@ -197,7 +197,9 @@ async function onEnded() {
             <FeedbackPanel
               :aggregate="feedback.aggregate.value"
               :questions="feedback.questions.value"
+              :now="feedback.now.value"
               @answer="feedback.markAnswered"
+              @moderate="feedback.setModeration"
             />
           </UCard>
         </div>
@@ -238,7 +240,9 @@ async function onEnded() {
           <FeedbackPanel
             :aggregate="feedback.aggregate.value"
             :questions="feedback.questions.value"
+            :now="feedback.now.value"
             @answer="feedback.markAnswered"
+            @moderate="feedback.setModeration"
           />
         </UCard>
       </div>

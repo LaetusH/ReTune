@@ -1,0 +1,1 @@
+ALTER TABLE `feedback_events` MODIFY COLUMN `moderation` enum('pending','useful','administrative','low_value','spam');

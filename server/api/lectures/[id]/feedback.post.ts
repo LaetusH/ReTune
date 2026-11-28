@@ -19,6 +19,8 @@ export default defineEventHandler(async (event): Promise<FeedbackCreated> => {
 
   const db = useDb()
   const eventId = ulid()
+  const isQuestion = input.type === 'question'
+  const moderate = isQuestion && aiEnabled()
   await db.insert(schema.feedbackEvents).values({
     id: eventId,
     lectureId: lecture.id,
@@ -27,6 +29,12 @@ export default defineEventHandler(async (event): Promise<FeedbackCreated> => {
     text: input.text,
     // The server is the source of truth for the current slide.
     slideIndex: lecture.currentSlide,
+    // Questions start pending and are classified in the background; without AI they count as useful.
+    ...(isQuestion
+      ? moderate
+        ? { moderation: 'pending' as const }
+        : { moderation: 'useful' as const, moderationSource: 'fallback' as const }
+      : {}),
     // Same clock as `serverTime` (/api/me), which the 2-minute window is measured against;
     // the DB clock (e.g. a Docker VM) can drift from it.
     createdAt: new Date(),
@@ -35,7 +43,13 @@ export default defineEventHandler(async (event): Promise<FeedbackCreated> => {
   const created = toFeedbackEvent(row!)
 
   publish(topics.lectureFeedback(lecture.id), { type: 'feedback.created', lectureId: lecture.id, event: created })
+  // Answer the student right away; the lecturer gets `question.moderated` when the AI is done.
+  if (moderate) {
+    event.waitUntil(moderateQuestion(eventId).catch((error) => {
+      console.error(`[moderation] ${(error as Error).message}`)
+    }))
+  }
 
   setResponseStatus(event, 201)
-  return { event: created, cooldown: input.type === 'question' ? 0 : SIGNAL_COOLDOWN_MS / 1000 }
+  return { event: created, cooldown: isQuestion ? 0 : SIGNAL_COOLDOWN_MS / 1000 }
 })

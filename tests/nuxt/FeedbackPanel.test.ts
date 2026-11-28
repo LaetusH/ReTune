@@ -15,6 +15,9 @@ function event(partial: Partial<FeedbackEvent>): FeedbackEvent {
     slideIndex: 0,
     text: null,
     answeredAt: null,
+    moderation: partial.type === 'question' ? 'useful' : null,
+    moderationReason: null,
+    moderationSource: partial.type === 'question' ? 'ai' : null,
     createdAt: new Date(NOW - 1000).toISOString(),
     ...partial,
   }
@@ -33,7 +36,7 @@ describe('FeedbackPanel', () => {
 
   it('renders the aggregate', async () => {
     const wrapper = await mountSuspended(FeedbackPanel, {
-      props: { aggregate: aggregate(events, NOW, 120_000, 30), questions },
+      props: { aggregate: aggregate(events, NOW, 120_000, 30), questions, now: NOW },
     })
     expect(wrapper.find('[data-testid="count-too_fast"]').text()).toBe('2')
     expect(wrapper.find('[data-testid="count-too_slow"]').text()).toBe('1')
@@ -45,7 +48,7 @@ describe('FeedbackPanel', () => {
 
   it('lists open questions first and emits answer', async () => {
     const wrapper = await mountSuspended(FeedbackPanel, {
-      props: { aggregate: aggregate(events, NOW), questions },
+      props: { aggregate: aggregate(events, NOW), questions, now: NOW },
     })
     const items = wrapper.findAll('[data-testid="question"]')
     expect(items[0]!.text()).toContain('What is a monad?')

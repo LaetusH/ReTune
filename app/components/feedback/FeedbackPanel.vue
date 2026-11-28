@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import type { FeedbackEvent } from '#shared/types/domain'
+import type { FeedbackEvent, QuestionCategory } from '#shared/types/domain'
 import type { FeedbackAggregate } from '#shared/utils/feedbackAggregate'
 
 defineProps<{
   aggregate: FeedbackAggregate
   questions: FeedbackEvent[]
+  /** Server-aligned ms. */
+  now: number
 }>()
-const emit = defineEmits<{ answer: [eventId: string] }>()
+const emit = defineEmits<{
+  answer: [eventId: string]
+  moderate: [eventId: string, category: QuestionCategory]
+}>()
 
 const { t } = useI18n()
 </script>
@@ -21,7 +26,9 @@ const { t } = useI18n()
     <FeedbackQuestionList
       class="min-h-0 flex-1 overflow-y-auto"
       :questions="questions"
+      :now="now"
       @answer="emit('answer', $event)"
+      @moderate="(id, category) => emit('moderate', id, category)"
     />
   </section>
 </template>
