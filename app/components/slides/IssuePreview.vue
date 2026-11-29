@@ -44,7 +44,7 @@ function step(delta: number) {
         class="space-y-4"
         data-testid="issue-preview"
       >
-        <div class="aspect-video w-full rounded-md bg-muted">
+        <div class="aspect-video w-full bg-muted">
           <SlidesPdfSlide
             :doc="doc"
             :page-index="issue.slideIndex"

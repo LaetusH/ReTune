@@ -75,7 +75,7 @@ watch(() => props.currentSlide, (current) => {
       v-if="isEarlier"
       class="space-y-2"
     >
-      <div class="aspect-video w-full overflow-hidden rounded-md border border-default bg-elevated">
+      <div class="aspect-video w-full overflow-hidden border border-default bg-elevated">
         <SlidesPdfSlide
           :doc="doc ?? null"
           :page-index="selected"

@@ -22,10 +22,10 @@ const hidden = computed(() => props.group.visibility === 'low_value' || props.gr
 /** The categories the lecturer can move this group to. */
 const actions = computed(() => {
   const all = [
-    { category: 'useful' as const, label: t('feedback.questions.actions.useful') },
-    { category: 'administrative' as const, label: t('feedback.questions.actions.administrative') },
-    { category: 'low_value' as const, label: t('feedback.questions.actions.low_value') },
-    { category: 'spam' as const, label: t('feedback.questions.actions.spam') },
+    { category: 'useful' as const, label: t('feedback.questions.actions.useful'), name: t('feedback.questions.categories.useful') },
+    { category: 'administrative' as const, label: t('feedback.questions.actions.administrative'), name: t('feedback.questions.categories.administrative') },
+    { category: 'low_value' as const, label: t('feedback.questions.actions.low_value'), name: t('feedback.questions.categories.low_value') },
+    { category: 'spam' as const, label: t('feedback.questions.actions.spam'), name: t('feedback.questions.categories.spam') },
   ].map(action => ({ ...action, icon: QUESTION_CATEGORY_ICONS[action.category] }))
   const current = props.group.visibility === 'visible' ? 'useful' : props.group.visibility
   return all.filter(a => a.category !== current)
@@ -47,14 +47,14 @@ const slides = computed(() => slidesLabel(props.group.slides))
 
 <template>
   <li
-    class="rounded-lg border border-default p-3"
-    :class="{ 'opacity-50': !group.open, 'border-dashed': group.visibility === 'pending' || hidden }"
+    class="rounded-lg border border-default bg-default p-3 transition-colors"
+    :class="{ 'opacity-60': !group.open, 'border-dashed': group.visibility === 'pending' || hidden, 'border-l-4 border-l-primary': group.open && count > 1 }"
     data-testid="question"
     :data-visibility="group.visibility"
     :data-count="count"
   >
     <p
-      class="whitespace-pre-wrap break-words"
+      class="whitespace-pre-wrap break-words text-highlighted"
       :class="{ 'font-medium': count > 1 }"
     >
       {{ group.text }}
@@ -101,26 +101,48 @@ const slides = computed(() => slidesLabel(props.group.slides))
         data-testid="moderation-note"
       >{{ note }}</span>
     </div>
-    <div class="mt-2 flex items-center justify-between gap-2 text-xs text-muted">
-      <span>
+    <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+      <span class="tabular-nums">
         {{ $d(new Date(group.firstAskedAt), 'time') }}
         <template v-if="slides">
           · {{ slides }}
         </template>
       </span>
       <div class="flex items-center gap-1">
-        <UButton
-          v-for="action in actions"
-          :key="action.category"
-          size="xs"
-          color="neutral"
-          variant="ghost"
-          :icon="action.icon"
-          :aria-label="action.label"
-          :title="action.label"
-          :data-testid="`moderate-${action.category}`"
-          @click="emit('moderate', first.id, action.category)"
-        />
+        <UPopover :content="{ align: 'end' }">
+          <UButton
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            icon="i-lucide-folder-input"
+            trailing-icon="i-lucide-chevron-down"
+            data-testid="moderate-menu"
+          >
+            {{ t('feedback.questions.move') }}
+          </UButton>
+          <template #content="{ close }">
+            <div class="w-52 p-1">
+              <p class="px-2 py-1.5 text-xs font-medium text-muted">
+                {{ t('feedback.questions.moveTo') }}
+              </p>
+              <button
+                v-for="action in actions"
+                :key="action.category"
+                type="button"
+                class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm transition-colors hover:bg-elevated focus-visible:bg-elevated focus-visible:outline-none"
+                :aria-label="action.label"
+                :data-testid="`moderate-${action.category}`"
+                @click="close(); emit('moderate', first.id, action.category)"
+              >
+                <UIcon
+                  :name="action.icon"
+                  class="size-4 shrink-0 text-muted"
+                />
+                {{ action.name }}
+              </button>
+            </div>
+          </template>
+        </UPopover>
         <UButton
           v-if="group.open"
           size="xs"
@@ -133,7 +155,7 @@ const slides = computed(() => slidesLabel(props.group.slides))
         </UButton>
         <span
           v-else
-          class="flex items-center gap-1"
+          class="flex items-center gap-1 px-2 font-medium text-success"
         >
           <UIcon name="i-lucide-check-check" />
           {{ t('feedback.questions.answered') }}

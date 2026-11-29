@@ -25,7 +25,7 @@ const { t } = useI18n()
     <div class="flex items-start gap-3">
       <UIcon
         :name="example?.status === 'pending' ? 'i-lucide-loader-circle' : FEEDBACK_ICONS.need_example"
-        class="mt-0.5 size-6 shrink-0 text-warning"
+        class="size-6 shrink-0 text-warning"
         :class="{ 'animate-spin': example?.status === 'pending' }"
       />
       <div class="min-w-0 flex-1 space-y-2">

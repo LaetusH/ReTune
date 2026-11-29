@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-dvh bg-default">
+  <div class="bg-app min-h-dvh">
     <AppHeader />
     <main>
       <slot />

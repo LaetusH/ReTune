@@ -75,118 +75,132 @@ async function onSubmit(event: FormSubmitEvent<EnterInput>) {
 </script>
 
 <template>
-  <UContainer class="flex min-h-[80dvh] items-center justify-center py-10">
-    <UCard class="w-full max-w-lg">
-      <template #header>
-        <h1 class="text-2xl font-bold">
-          {{ t('greeting.heading', { app: t('common.appName') }) }}
-        </h1>
-        <p class="mt-1 text-muted">
-          {{ t('greeting.intro') }}
-        </p>
-      </template>
-
-      <UForm
-        :state="state"
-        :validate="validate"
-        class="space-y-5"
-        data-testid="greeting-form"
-        :data-hydrated="hydrated"
-        @submit="onSubmit"
-      >
-        <UFormField
-          :label="t('greeting.name')"
-          name="name"
-          :hint="t('greeting.nameHint')"
-          required
-        >
-          <UInput
-            v-model="state.name"
-            autocomplete="nickname"
-            class="w-full"
-            size="xl"
-            :placeholder="t('greeting.namePlaceholder')"
-          />
-        </UFormField>
-
-        <UFormField
-          :label="t('greeting.role')"
-          name="role"
-          required
-        >
-          <div
-            class="grid grid-cols-2 gap-3"
-            role="radiogroup"
-            :aria-label="t('greeting.role')"
-          >
-            <button
-              v-for="option in roles"
-              :key="option.value"
-              type="button"
-              role="radio"
-              :aria-checked="state.role === option.value"
-              class="flex flex-col items-center gap-2 rounded-lg border-2 p-4 text-center transition-colors"
-              :class="state.role === option.value ? 'border-primary bg-primary/10' : 'border-default hover:border-accented'"
-              @click="state.role = option.value"
-            >
-              <UIcon
-                :name="option.icon"
-                class="size-8"
-              />
-              <span class="font-semibold">{{ t(`greeting.roles.${option.value}.title`) }}</span>
-              <span class="text-xs text-muted">{{ t(`greeting.roles.${option.value}.description`) }}</span>
-            </button>
-          </div>
-        </UFormField>
-
+  <UContainer class="flex min-h-[calc(100dvh-3rem)] flex-col items-center justify-center py-10">
+    <div class="w-full max-w-md">
+      <div class="mb-6 flex flex-col items-center gap-4 text-center">
+        <AppLogo size="lg" />
         <div>
-          <UButton
-            variant="link"
-            color="neutral"
-            class="px-0"
-            :icon="showPin ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'"
-            :aria-expanded="showPin"
-            @click="showPin = !showPin"
-          >
-            {{ t('greeting.pinToggle') }}
-          </UButton>
+          <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">
+            {{ t('greeting.heading', { app: t('common.appName') }) }}
+          </h1>
+          <p class="mt-1.5 text-muted">
+            {{ t('greeting.intro') }}
+          </p>
+        </div>
+      </div>
+      <UCard :ui="{ body: 'sm:p-6' }">
+        <UForm
+          :state="state"
+          :validate="validate"
+          class="space-y-5"
+          data-testid="greeting-form"
+          :data-hydrated="hydrated"
+          @submit="onSubmit"
+        >
           <UFormField
-            v-if="showPin"
-            :label="t('greeting.pin')"
-            name="pin"
-            :hint="t('greeting.pinHint')"
-            class="mt-2"
+            :label="t('greeting.name')"
+            name="name"
+            :hint="t('greeting.nameHint')"
+            required
           >
             <UInput
-              v-model="state.pin"
-              type="password"
-              inputmode="numeric"
-              autocomplete="current-password"
-              maxlength="8"
+              v-model="state.name"
+              autocomplete="nickname"
               class="w-full"
+              size="xl"
+              :placeholder="t('greeting.namePlaceholder')"
             />
           </UFormField>
-        </div>
 
-        <UAlert
-          v-if="formError"
-          color="error"
-          variant="subtle"
-          icon="i-lucide-circle-alert"
-          :title="formError"
-          data-testid="greeting-error"
-        />
+          <UFormField
+            :label="t('greeting.role')"
+            name="role"
+            required
+          >
+            <div
+              class="grid grid-cols-2 gap-3"
+              role="radiogroup"
+              :aria-label="t('greeting.role')"
+            >
+              <button
+                v-for="option in roles"
+                :key="option.value"
+                type="button"
+                role="radio"
+                :aria-checked="state.role === option.value"
+                class="relative flex flex-col items-center gap-2 rounded-lg border-2 p-4 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                :class="state.role === option.value ? 'border-primary bg-primary/5' : 'border-default hover:border-accented hover:bg-elevated/50'"
+                @click="state.role = option.value"
+              >
+                <UIcon
+                  v-if="state.role === option.value"
+                  name="i-lucide-circle-check"
+                  class="absolute top-2 right-2 size-5 text-primary"
+                />
+                <span
+                  class="flex size-12 items-center justify-center rounded-full transition-colors"
+                  :class="state.role === option.value ? 'bg-primary text-inverted' : 'bg-elevated text-muted'"
+                >
+                  <UIcon
+                    :name="option.icon"
+                    class="size-6"
+                  />
+                </span>
+                <span class="font-semibold">{{ t(`greeting.roles.${option.value}.title`) }}</span>
+                <span class="text-xs text-muted">{{ t(`greeting.roles.${option.value}.description`) }}</span>
+              </button>
+            </div>
+          </UFormField>
 
-        <UButton
-          type="submit"
-          size="xl"
-          block
-          :loading="submitting || !hydrated"
-          :disabled="!hydrated"
-        >
-          {{ t('greeting.submit') }}
-        </UButton>
-      </UForm>
-    </UCard>
+          <div>
+            <UButton
+              variant="link"
+              color="neutral"
+              class="px-0"
+              :icon="showPin ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'"
+              :aria-expanded="showPin"
+              @click="showPin = !showPin"
+            >
+              {{ t('greeting.pinToggle') }}
+            </UButton>
+            <UFormField
+              v-if="showPin"
+              :label="t('greeting.pin')"
+              name="pin"
+              :hint="t('greeting.pinHint')"
+              class="mt-2"
+            >
+              <UInput
+                v-model="state.pin"
+                type="password"
+                inputmode="numeric"
+                autocomplete="current-password"
+                maxlength="8"
+                class="w-full"
+              />
+            </UFormField>
+          </div>
+
+          <UAlert
+            v-if="formError"
+            color="error"
+            variant="subtle"
+            icon="i-lucide-circle-alert"
+            :title="formError"
+            data-testid="greeting-error"
+          />
+
+          <UButton
+            type="submit"
+            size="xl"
+            block
+            :loading="submitting || !hydrated"
+            :disabled="!hydrated"
+          >
+            {{ t('greeting.submit') }}
+          </UButton>
+        </UForm>
+      </UCard>
+    </div>
   </UContainer>
 </template>

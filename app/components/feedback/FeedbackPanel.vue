@@ -27,7 +27,33 @@ const { t } = useI18n()
     :aria-label="t('feedback.panel.title')"
     data-testid="feedback-panel"
   >
-    <FeedbackMeter :aggregate="aggregate" />
+    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <h2 class="flex items-center gap-2 font-semibold text-highlighted">
+        <UIcon
+          name="i-lucide-activity"
+          class="size-4 text-primary"
+        />
+        {{ t('feedback.panel.title') }}
+      </h2>
+      <p class="flex items-center gap-1.5 text-sm text-muted">
+        <UIcon
+          name="i-lucide-users"
+          class="size-4 shrink-0"
+        />
+        <span data-testid="active-students">
+          <template v-if="aggregate.enrolled !== null">
+            {{ t('feedback.meter.activeOfEnrolled', { active: aggregate.activeStudents, enrolled: aggregate.enrolled }) }}
+          </template>
+          <template v-else>
+            {{ t('feedback.meter.active', { n: aggregate.activeStudents }, aggregate.activeStudents) }}
+          </template>
+        </span>
+      </p>
+    </div>
+    <FeedbackMeter
+      class="-mt-3"
+      :aggregate="aggregate"
+    />
     <FeedbackExampleRequests
       v-if="examples?.length"
       :examples="examples"

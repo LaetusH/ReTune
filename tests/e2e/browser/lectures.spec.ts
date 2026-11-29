@@ -52,6 +52,26 @@ test('starting opens the presentation window; the join code can be shown there',
   await expect(screen.getByTestId('screen-join-code')).toHaveCount(0)
 })
 
+test('the presentation window goes fullscreen with the first key press in the presenter', async ({ browser }) => {
+  const lecturer = await enterAs(browser, uniqueName('lec'), 'lecturer')
+  await createCourse(lecturer, 'Networks')
+
+  const popup = lecturer.waitForEvent('popup')
+  await lecturer.getByRole('button', { name: 'Start lecture' }).click()
+  const screen = await popup
+  await expect(lecturer).toHaveURL(/\/presenter$/)
+
+  // A page cannot go fullscreen by itself: the screen waits, the presenter offers it.
+  await expect(screen.getByTestId('fullscreen-overlay')).toBeVisible()
+  await expect(lecturer.getByTestId('screen-fullscreen')).toBeVisible()
+
+  // The presenter hands its key press over to the screen window (capability delegation).
+  await lecturer.keyboard.press('ArrowRight')
+  await expect.poll(() => screen.evaluate(() => !!document.fullscreenElement)).toBe(true)
+  await expect(screen.getByTestId('fullscreen-overlay')).toHaveCount(0)
+  await expect(lecturer.getByTestId('screen-fullscreen')).toHaveCount(0)
+})
+
 test('students can join a running lecture via the QR code; the lecturer can download it', async ({ browser }) => {
   const lecturer = await enterAs(browser, uniqueName('lec'), 'lecturer')
   const code = await createCourse(lecturer, 'Networks')

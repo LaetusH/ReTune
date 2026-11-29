@@ -53,7 +53,13 @@
     "pinSaved": "PIN saved",
     "logout": "Log out",
     "logoutTitle": "Log out without a PIN?",
-    "logoutWarning": "Your name has no PIN. After logging out, you cannot get this name back. Set a PIN first to keep it."
+    "logoutWarning": "Your name has no PIN. After logging out, you cannot get this name back. Set a PIN first to keep it.",
+    "theme": {
+      "label": "Theme",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    }
   },
   "dashboard": {
     "title": "Dashboard",
@@ -89,7 +95,8 @@
       "placeholder": "ABC123",
       "submit": "Join",
       "success": "You joined “{title}”"
-    }
+    },
+    "inviteTitle": "Invite students"
   },
   "lecture": {
     "live": "Live",
@@ -107,20 +114,24 @@
     "endConfirmTitle": "End this lecture?",
     "endConfirmText": "Students can no longer send feedback once the lecture has ended.",
     "ended": "Lecture ended",
-    "endedThanks": "Thanks for your feedback!"
+    "endedThanks": "Thanks for your feedback!",
+    "startDescription": "Students can send feedback as soon as it starts."
   },
   "presenter": {
     "title": "Presenter",
     "elapsed": "Elapsed time",
     "noSlides": "Pick or upload a PDF to present. Feedback works without slides too.",
-    "openScreen": "Open presentation window",
-    "changeDeck": "Change slides",
+    "openScreen": "Present",
+    "changeDeck": "Slides",
     "chooseDeck": "Choose slides",
     "stopSlides": "Stop showing slides",
     "nextSlide": "Next slide",
     "joinCode": "Join code",
     "showJoinCodeOnScreen": "Show the join code on the presentation screen",
-    "hideJoinCodeOnScreen": "Hide the join code from the presentation screen"
+    "hideJoinCodeOnScreen": "Hide the join code from the presentation screen",
+    "screenFullscreen": "Fullscreen",
+    "screenFullscreenHint": "Show the presentation window fullscreen. Happens on your first key press or click here, too.",
+    "openScreenHint": "Open the presentation window on the second screen"
   },
   "screen": {
     "title": "Presentation",
@@ -128,13 +139,13 @@
     "joinCodeHint": "or enter the code",
     "scanHint": "Scan with your phone camera or open",
     "clickFullscreen": "Click to go fullscreen",
-    "hint": "Press F to toggle fullscreen. Arrow keys, Space and clickers change slides."
+    "hint": "Press F to toggle fullscreen. Arrow keys, Space and clickers change slides.",
+    "presenterHint": "Goes fullscreen with your first key press or click in the presenter window."
   },
   "slides": {
     "title": "Slides",
     "file": "PDF file",
     "titleLabel": "Slides title (optional)",
-    "titlePlaceholder": "Defaults to the file name",
     "upload": "Upload",
     "uploaded": "Uploaded “{title}”",
     "noDecks": "No slides uploaded yet.",
@@ -212,7 +223,15 @@
         "remove": "Report “{term}” again"
       }
     },
-    "deleteDeck": "Delete slides"
+    "deleteDeck": "Delete slides",
+    "description": "Upload PDFs before the lecture. They are checked for typos and summarised.",
+    "dropzone": "Drop a PDF here or click to choose one",
+    "dropzoneHint": "PDF files only",
+    "dropPdfOnly": "Only PDF files can be uploaded",
+    "removeFile": "Remove file",
+    "deleteConfirmTitle": "Delete these slides?",
+    "deleteConfirmText": "“{title}” will be removed from this course. This cannot be undone.",
+    "keyboardHint": "or a clicker"
   },
   "join": {
     "title": "Join course",
@@ -299,7 +318,9 @@
         "administrative": "Move to administrative",
         "low_value": "Move to low value",
         "spam": "Move to spam & memes"
-      }
+      },
+      "move": "Move",
+      "moveTo": "Move to…"
     },
     "panel": {
       "title": "Live feedback"
@@ -346,7 +367,9 @@
         "ai_unavailable": "AI not configured",
         "ai_failed": "AI service failed"
       }
-    }
+    },
+    "studentHeading": "Your feedback",
+    "studentHint": "Tap whenever it fits. Your lecturer sees it live."
   },
   "errors": {
     "unauthorized": "Please log in first.",

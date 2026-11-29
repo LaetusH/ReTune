@@ -13,15 +13,26 @@ const isLive = computed(() => !!props.course.liveLecture)
 
 <template>
   <UCard
-    class="flex h-full flex-col"
+    class="group relative flex h-full flex-col transition hover:shadow-md hover:ring-accented has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-primary"
+    :class="{ 'ring-error/40': isLive }"
     :ui="{ body: 'flex-1' }"
     data-testid="course-card"
   >
-    <div class="flex items-start justify-between gap-3">
-      <div class="min-w-0">
+    <div class="flex items-start gap-3">
+      <span
+        class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
+        aria-hidden="true"
+      >
+        <UIcon
+          name="i-lucide-book-open"
+          class="size-5"
+        />
+      </span>
+      <div class="min-w-0 flex-1">
+        <!-- The link covers the whole card (after:inset-0); the live button sits above it. -->
         <NuxtLink
           :to="`/courses/${course.id}`"
-          class="block truncate text-lg font-semibold hover:underline"
+          class="block truncate text-base font-semibold text-highlighted after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none"
         >
           {{ course.title }}
         </NuxtLink>
@@ -30,13 +41,18 @@ const isLive = computed(() => !!props.course.liveLecture)
         </p>
       </div>
       <LectureLiveBadge v-if="isLive" />
+      <UIcon
+        v-else
+        name="i-lucide-chevron-right"
+        class="size-5 shrink-0 text-dimmed transition-transform group-hover:translate-x-0.5"
+      />
     </div>
     <p
       v-if="course.joinCode"
-      class="mt-3 text-sm text-muted"
+      class="mt-4 flex items-center gap-2 text-sm text-muted"
     >
       {{ t('course.joinCodeLabel') }}
-      <span class="font-mono font-semibold tracking-widest text-default">{{ course.joinCode }}</span>
+      <span class="rounded bg-elevated px-1.5 py-0.5 font-mono font-semibold tracking-widest text-default">{{ course.joinCode }}</span>
     </p>
 
     <template
@@ -48,6 +64,7 @@ const isLive = computed(() => !!props.course.liveLecture)
         icon="i-lucide-radio"
         block
         size="lg"
+        class="relative z-10"
       >
         {{ t('course.joinLive') }}
       </UButton>

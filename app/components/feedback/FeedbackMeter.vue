@@ -118,17 +118,5 @@ const exampleWindow = computed(() => {
         {{ t('feedback.meter.exampleTotal', { n: examples.total }, examples.total) }}
       </p>
     </div>
-
-    <p
-      class="text-sm text-muted"
-      data-testid="active-students"
-    >
-      <template v-if="aggregate.enrolled !== null">
-        {{ t('feedback.meter.activeOfEnrolled', { active: aggregate.activeStudents, enrolled: aggregate.enrolled }) }}
-      </template>
-      <template v-else>
-        {{ t('feedback.meter.active', { n: aggregate.activeStudents }, aggregate.activeStudents) }}
-      </template>
-    </p>
   </div>
 </template>

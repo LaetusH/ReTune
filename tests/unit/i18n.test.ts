@@ -32,6 +32,7 @@ function files(dir: string): string[] {
  */
 const dynamicKeys: Record<string, readonly string[]> = {
   'roles.*': ROLES,
+  'header.theme.*': ['system', 'light', 'dark'],
   'greeting.roles.*.title': ROLES,
   'greeting.roles.*.description': ROLES,
   'feedback.types.*': FEEDBACK_TYPES,

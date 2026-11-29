@@ -40,13 +40,16 @@ async function analyse() {
         class="text-muted"
         data-testid="deck-topic-summary"
       >
-        <UTooltip :text="t('slides.topic.label')">
-          <UIcon
-            name="i-lucide-sparkles"
-            class="mr-1 inline-block size-3.5 align-[-0.125em] text-primary"
-            :aria-label="t('slides.topic.label')"
-          />
-        </UTooltip>
+        <!-- One line tall and aligned to its top: the icon stays centred on the first line of text. -->
+        <span class="mr-1 inline-flex h-[1lh] items-center align-top">
+          <UTooltip :text="t('slides.topic.label')">
+            <UIcon
+              name="i-lucide-sparkles"
+              class="size-3.5 text-primary"
+              :aria-label="t('slides.topic.label')"
+            />
+          </UTooltip>
+        </span>
         {{ topic.summary }}
       </p>
       <ul

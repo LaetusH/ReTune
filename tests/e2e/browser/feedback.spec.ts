@@ -111,7 +111,8 @@ test('spam questions are hidden until "Show all"; administrative ones get their 
   await expect(spam).toContainText('AI: Meme')
 
   // The lecturer disagrees: it moves to the main list and stays there after hiding the filtered ones.
-  await spam.getByTestId('moderate-useful').click()
+  await spam.getByTestId('moderate-menu').click()
+  await lecturer.getByTestId('moderate-useful').click()
   await expect(lecturer.getByTestId('questions-spam')).toHaveCount(0)
   await lecturer.getByTestId('toggle-filtered').click()
   await expect(questions.filter({ hasText: 'lol meme' })).toContainText('Moved by you')

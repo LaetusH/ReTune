@@ -1,2 +1,77 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
+
+/* Inter is downloaded at build time by @nuxt/fonts (bundled with @nuxt/ui) and served by the app. */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  --ui-radius: 0.375rem;
+  /* Page background behind the cards: a step away from the card colour in both themes. */
+  --app-bg: var(--color-slate-50);
+}
+
+.dark {
+  --app-bg: var(--color-slate-950);
+}
+
+body {
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * Dev only: Nuxt DevTools appends <devframes-onboard> to <body>; its content adds 24px below the
+ * app and lets full-height pages (presenter) scroll. Taken out of the flow, it takes no room; its own
+ * UI is positioned fixed anyway. Matches nothing in production builds.
+ */
+devframes-onboard {
+  position: fixed;
+  top: 0;
+  left: 0;
+}
+
+/* Behind the layout too, so overscrolling never shows a white strip (the screen page sets bg-black). */
+@layer base {
+  body {
+    background-color: var(--app-bg);
+  }
+}
+
+/*
+ * Tailwind 4 no longer gives buttons a pointer cursor: every clickable element gets it back here,
+ * disabled ones show that they cannot be used. In the base layer, so `cursor-*` utilities still win.
+ */
+@layer base {
+  a[href],
+  button,
+  summary,
+  label[for],
+  select,
+  input[type="file"],
+  input[type="checkbox"],
+  input[type="radio"],
+  [role="button"],
+  [role="radio"],
+  [role="checkbox"],
+  [role="switch"],
+  [role="tab"],
+  [role="option"],
+  [role="menuitem"],
+  [role="menuitemcheckbox"],
+  [role="menuitemradio"],
+  [role="combobox"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"],
+  [data-disabled] {
+    cursor: not-allowed;
+  }
+}
+
+.bg-app {
+  background-color: var(--app-bg);
+}

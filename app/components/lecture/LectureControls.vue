@@ -23,6 +23,9 @@ const deckId = ref<string>(NO_DECK)
 const busy = ref(false)
 const confirmEnd = ref(false)
 
+// Find the projector screen ahead of time, so "Start lecture" opens the window there at once.
+onMounted(primePresentationScreen)
+
 const deckItems = computed(() => [
   { label: t('lecture.noDeck'), value: NO_DECK },
   ...(props.decks ?? []).map(d => ({ label: d.title, value: d.id })),
@@ -85,7 +88,7 @@ async function end() {
         color="error"
         variant="soft"
         icon="i-lucide-square"
-        size="lg"
+        :size="inPresenter ? 'md' : 'lg'"
         :loading="busy"
         @click="confirmEnd = true"
       >
@@ -116,7 +119,7 @@ async function end() {
           class="w-full"
         />
       </UFormField>
-      <div>
+      <div class="pt-1">
         <UButton
           type="submit"
           icon="i-lucide-play"

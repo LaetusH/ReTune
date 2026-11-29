@@ -61,6 +61,10 @@ async function onUploaded(uploaded: DeckInfo) {
   if (!deck.value) await chooseDeck(uploaded.id)
 }
 
+/* ---------- Presentation window: on the other screen, fullscreen on the first key press or click ---------- */
+const screen = usePresentationScreenPresenter(lectureId)
+onMounted(primePresentationScreen)
+
 function openScreen() {
   openPresentationScreen(lectureId.value)
 }
@@ -71,7 +75,7 @@ async function onEnded() {
 </script>
 
 <template>
-  <div class="mx-auto flex max-w-[1920px] flex-col gap-4 p-4 lg:h-[calc(100dvh-3.5rem)]">
+  <div class="mx-auto flex max-w-[1920px] flex-col gap-4 p-4 lg:h-[calc(100dvh-3rem)]">
     <UAlert
       v-if="error"
       color="error"
@@ -79,115 +83,164 @@ async function onEnded() {
       :title="apiError.message(error)"
     />
     <template v-else-if="lecture">
-      <!-- Header -->
-      <div class="flex flex-wrap items-center justify-between gap-4">
-        <div class="min-w-0">
-          <NuxtLink
-            :to="`/courses/${lecture.course.id}`"
-            class="text-sm text-muted hover:underline"
-          >
-            {{ lecture.course.title }}
-          </NuxtLink>
-          <div class="flex items-center gap-3">
-            <h1 class="truncate text-xl font-bold">
-              {{ lecture.title || t('lecture.untitled') }}
-            </h1>
-            <LectureLiveBadge v-if="isLive" />
-            <UBadge
-              v-else
-              color="neutral"
-              variant="subtle"
-            >
-              {{ t('lecture.ended') }}
-            </UBadge>
-          </div>
-        </div>
-        <div class="flex flex-wrap items-center gap-3">
-          <span
-            class="font-mono text-lg tabular-nums"
-            :aria-label="t('presenter.elapsed')"
-            data-testid="lecture-timer"
-          >{{ elapsed }}</span>
-          <UButton
-            v-if="isLive && lecture.course.joinCode"
-            :icon="joinCode.visible.value ? 'i-lucide-eye' : 'i-lucide-eye-off'"
-            :color="joinCode.visible.value ? 'primary' : 'neutral'"
-            :variant="joinCode.visible.value ? 'solid' : 'outline'"
-            size="lg"
-            :aria-pressed="joinCode.visible.value"
-            :title="joinCode.visible.value ? t('presenter.hideJoinCodeOnScreen') : t('presenter.showJoinCodeOnScreen')"
-            data-testid="presenter-join-code"
-            @click="joinCode.toggle"
-          >
-            <span class="text-sm font-normal">{{ t('presenter.joinCode') }}</span>
-            <span class="font-mono font-bold tracking-widest">{{ lecture.course.joinCode }}</span>
-          </UButton>
-          <CourseJoinQrPopover
-            v-if="isLive && lecture.course.joinCode"
-            :code="lecture.course.joinCode"
-            size="lg"
-          />
-          <UButton
-            icon="i-lucide-monitor-up"
-            color="neutral"
-            variant="outline"
-            size="lg"
-            data-testid="open-screen"
-            @click="openScreen"
-          >
-            {{ t('presenter.openScreen') }}
-          </UButton>
-          <UButton
-            v-if="deck && isLive"
-            icon="i-lucide-files"
-            color="neutral"
-            variant="ghost"
-            size="lg"
-            @click="pickerOpen = true"
-          >
-            {{ t('presenter.changeDeck') }}
-          </UButton>
-          <!-- v-show: the lecture.ended push can arrive before the end request returns. -->
-          <LectureControls
-            v-show="isLive"
-            :course-id="lecture.course.id"
-            :live-lecture="lecture.id"
-            in-presenter
-            @ended="onEnded"
-          />
-        </div>
-      </div>
-
-      <!-- With slides -->
-      <div
-        v-if="deck"
-        class="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_400px]"
-      >
+      <div class="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_420px] xl:grid-cols-[minmax(0,1fr)_480px] 2xl:grid-cols-[minmax(0,1fr)_520px]">
         <div class="flex min-h-0 flex-col gap-3">
-          <div
-            class="min-h-[40vh] flex-1 rounded-lg bg-elevated p-2"
-            data-testid="current-slide"
-          >
-            <SlidesPdfSlide
-              :doc="doc"
-              :page-index="slides.index.value"
-            />
+          <!-- Title bar: only above the slides, so the feedback column runs from the top. -->
+          <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <div class="min-w-48 flex-1">
+              <NuxtLink
+                :to="`/courses/${lecture.course.id}`"
+                class="inline-flex items-center gap-1 rounded text-sm font-medium text-muted transition-colors hover:text-default focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                <UIcon
+                  name="i-lucide-arrow-left"
+                  class="size-4"
+                />
+                {{ lecture.course.title }}
+              </NuxtLink>
+              <div class="flex min-w-0 items-center gap-3">
+                <h1 class="min-w-0 truncate text-xl font-bold tracking-tight text-highlighted">
+                  {{ lecture.title || t('lecture.untitled') }}
+                </h1>
+                <LectureLiveBadge v-if="isLive" />
+                <UBadge
+                  v-else
+                  color="neutral"
+                  variant="subtle"
+                >
+                  {{ t('lecture.ended') }}
+                </UBadge>
+                <span
+                  class="flex items-center gap-1.5 rounded-md bg-elevated px-2 py-0.5 font-mono text-sm text-muted tabular-nums"
+                  :title="t('presenter.elapsed')"
+                >
+                  <UIcon
+                    name="i-lucide-clock"
+                    class="size-3.5"
+                  />
+                  <span
+                    :aria-label="t('presenter.elapsed')"
+                    data-testid="lecture-timer"
+                  >{{ elapsed }}</span>
+                </span>
+              </div>
+            </div>
+            <div class="flex shrink-0 flex-wrap items-center gap-2">
+              <UFieldGroup v-if="isLive && lecture.course.joinCode">
+                <UButton
+                  :icon="joinCode.visible.value ? 'i-lucide-eye' : 'i-lucide-eye-off'"
+                  :color="joinCode.visible.value ? 'primary' : 'neutral'"
+                  :variant="joinCode.visible.value ? 'solid' : 'outline'"
+                  :aria-pressed="joinCode.visible.value"
+                  :title="joinCode.visible.value ? t('presenter.hideJoinCodeOnScreen') : t('presenter.showJoinCodeOnScreen')"
+                  data-testid="presenter-join-code"
+                  @click="joinCode.toggle"
+                >
+                  <span class="text-sm font-normal">{{ t('presenter.joinCode') }}</span>
+                  <span class="font-mono font-bold tracking-widest">{{ lecture.course.joinCode }}</span>
+                </UButton>
+                <CourseJoinQrPopover :code="lecture.course.joinCode" />
+              </UFieldGroup>
+              <UButton
+                v-if="screen.state.value === 'windowed'"
+                icon="i-lucide-maximize"
+                :title="t('presenter.screenFullscreenHint')"
+                data-testid="screen-fullscreen"
+                @click="screen.goFullscreen()"
+              >
+                {{ t('presenter.screenFullscreen') }}
+              </UButton>
+              <UButton
+                icon="i-lucide-monitor-up"
+                color="neutral"
+                variant="outline"
+                :title="t('presenter.openScreenHint')"
+                data-testid="open-screen"
+                @click="openScreen"
+              >
+                {{ t('presenter.openScreen') }}
+              </UButton>
+              <UButton
+                v-if="deck && isLive"
+                icon="i-lucide-files"
+                color="neutral"
+                variant="outline"
+                :title="t('presenter.chooseDeck')"
+                @click="pickerOpen = true"
+              >
+                {{ t('presenter.changeDeck') }}
+              </UButton>
+              <USeparator
+                v-if="isLive"
+                orientation="vertical"
+                class="mx-1 hidden h-6 sm:block"
+              />
+              <!-- v-show: the lecture.ended push can arrive before the end request returns. -->
+              <LectureControls
+                v-show="isLive"
+                :course-id="lecture.course.id"
+                :live-lecture="lecture.id"
+                in-presenter
+                @ended="onEnded"
+              />
+            </div>
           </div>
-          <SlidesSlideControls
-            :index="slides.index.value"
-            :page-count="slides.pageCount.value"
-            @next="slides.next"
-            @prev="slides.prev"
-            @go="slides.goTo"
-          />
-        </div>
-        <div class="flex min-h-0 flex-col gap-4">
-          <div>
-            <p class="mb-1 text-sm font-medium text-muted">
-              {{ t('presenter.nextSlide') }}
-            </p>
+
+          <template v-if="deck">
             <div
-              class="aspect-video rounded-lg bg-elevated p-1"
+              class="min-h-[40vh] flex-1 bg-slate-900 p-2 ring-1 ring-default"
+              data-testid="current-slide"
+            >
+              <SlidesPdfSlide
+                :doc="doc"
+                :page-index="slides.index.value"
+              />
+            </div>
+            <SlidesSlideControls
+              :index="slides.index.value"
+              :page-count="slides.pageCount.value"
+              @next="slides.next"
+              @prev="slides.prev"
+              @go="slides.goTo"
+            />
+          </template>
+
+          <!-- Feedback-only mode -->
+          <UCard
+            v-else-if="isLive"
+            class="min-h-0"
+            :ui="{ body: 'overflow-y-auto' }"
+          >
+            <template #header>
+              <AppCardTitle
+                icon="i-lucide-presentation"
+                :title="t('presenter.chooseDeck')"
+                :description="t('presenter.noSlides')"
+              />
+            </template>
+            <div class="space-y-6">
+              <SlidesDeckUpload
+                :course-id="lecture.course.id"
+                @uploaded="onUploaded"
+              />
+              <SlidesDeckList
+                :decks="decks"
+                selectable
+                @select="chooseDeck"
+                @updated="refreshDecks()"
+              />
+            </div>
+          </UCard>
+        </div>
+
+        <div class="flex min-h-0 flex-col gap-4">
+          <!-- A small preview, so the live feedback below gets most of the column. -->
+          <div
+            v-if="deck"
+            class="flex items-end gap-3"
+          >
+            <div
+              class="aspect-video w-1/2 shrink-0 bg-slate-900 p-1 ring-1 ring-default"
               data-testid="next-slide"
             >
               <SlidesPdfSlide
@@ -195,6 +248,9 @@ async function onEnded() {
                 :page-index="slides.index.value + 1"
               />
             </div>
+            <p class="text-xs font-medium tracking-wide text-muted uppercase">
+              {{ t('presenter.nextSlide') }}
+            </p>
           </div>
           <UCard
             class="min-h-0 flex-1"
@@ -214,51 +270,6 @@ async function onEnded() {
         </div>
       </div>
 
-      <!-- Feedback-only mode -->
-      <div
-        v-else
-        class="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_400px]"
-      >
-        <UCard v-if="isLive">
-          <template #header>
-            <h2 class="font-semibold">
-              {{ t('presenter.chooseDeck') }}
-            </h2>
-            <p class="text-sm text-muted">
-              {{ t('presenter.noSlides') }}
-            </p>
-          </template>
-          <div class="space-y-6">
-            <SlidesDeckList
-              :decks="decks"
-              selectable
-              @select="chooseDeck"
-              @updated="refreshDecks()"
-            />
-            <SlidesDeckUpload
-              :course-id="lecture.course.id"
-              @uploaded="onUploaded"
-            />
-          </div>
-        </UCard>
-        <div v-else />
-        <UCard
-          class="min-h-0"
-          :ui="{ body: 'h-full overflow-y-auto' }"
-        >
-          <FeedbackPanel
-            :aggregate="feedback.aggregate.value"
-            :questions="feedback.questions.value"
-            :summaries="feedback.groupSummaries.value"
-            :examples="feedback.examples.value"
-            :now="feedback.now.value"
-            @answer="feedback.markAnswered"
-            @moderate="feedback.setModeration"
-            @split="feedback.splitQuestion"
-          />
-        </UCard>
-      </div>
-
       <UModal
         v-model:open="pickerOpen"
         :title="t('presenter.chooseDeck')"
@@ -276,13 +287,24 @@ async function onEnded() {
               :course-id="lecture.course.id"
               @uploaded="onUploaded"
             />
+          </div>
+        </template>
+        <template #footer>
+          <div class="flex w-full justify-between gap-2">
             <UButton
               color="neutral"
-              variant="outline"
+              variant="ghost"
               icon="i-lucide-eye-off"
               @click="chooseDeck(null)"
             >
               {{ t('presenter.stopSlides') }}
+            </UButton>
+            <UButton
+              color="neutral"
+              variant="outline"
+              @click="pickerOpen = false"
+            >
+              {{ t('common.close') }}
             </UButton>
           </div>
         </template>

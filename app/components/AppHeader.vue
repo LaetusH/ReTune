@@ -69,38 +69,46 @@ async function logout() {
 </script>
 
 <template>
-  <header class="border-b border-default bg-default/80 backdrop-blur">
-    <UContainer class="flex h-14 items-center justify-between gap-4">
+  <!-- h-12 includes the border: pages fill the rest with calc(100dvh - 3rem). -->
+  <header class="sticky top-0 z-40 h-12 border-b border-default bg-default/80 backdrop-blur">
+    <UContainer class="flex h-full items-center justify-between gap-4">
       <NuxtLink
         :to="loggedIn ? '/dashboard' : '/'"
-        class="flex items-center gap-2 text-lg font-bold"
+        class="flex items-center gap-2 rounded-md text-lg font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-primary"
       >
-        <UIcon
-          name="i-lucide-audio-waveform"
-          class="size-6 text-primary"
-        />
+        <AppLogo />
         {{ t('common.appName') }}
       </NuxtLink>
 
-      <UDropdownMenu
-        v-if="loggedIn && user"
-        :items="items"
-      >
-        <UButton
-          color="neutral"
-          variant="ghost"
-          trailing-icon="i-lucide-chevron-down"
-          :aria-label="t('header.userMenu')"
-          data-testid="user-menu"
+      <div class="flex items-center gap-1">
+        <AppColorModeMenu />
+        <UDropdownMenu
+          v-if="loggedIn && user"
+          :items="items"
+          :content="{ align: 'end' }"
         >
-          <span class="max-w-40 truncate">{{ user.name }}</span>
-          <UBadge
-            :label="t(`roles.${user.role}`)"
-            variant="subtle"
-            size="sm"
-          />
-        </UButton>
-      </UDropdownMenu>
+          <UButton
+            color="neutral"
+            variant="ghost"
+            trailing-icon="i-lucide-chevron-down"
+            :aria-label="t('header.userMenu')"
+            data-testid="user-menu"
+          >
+            <UIcon
+              name="i-lucide-circle-user"
+              class="size-5 shrink-0 sm:hidden"
+            />
+            <span class="hidden max-w-40 truncate sm:inline">{{ user.name }}</span>
+            <UBadge
+              :label="t(`roles.${user.role}`)"
+              color="neutral"
+              variant="subtle"
+              size="sm"
+              class="hidden sm:inline-flex"
+            />
+          </UButton>
+        </UDropdownMenu>
+      </div>
     </UContainer>
 
     <UModal

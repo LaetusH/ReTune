@@ -72,23 +72,28 @@ async function onAsk(text: string) {
 </script>
 
 <template>
-  <UContainer class="max-w-xl space-y-6 py-6">
+  <UContainer class="max-w-xl space-y-5 py-6">
     <UAlert
       v-if="error"
       color="error"
       variant="subtle"
+      icon="i-lucide-circle-alert"
       :title="apiError.message(error)"
     />
     <template v-else-if="lecture">
-      <div>
+      <div class="space-y-1">
         <NuxtLink
           :to="`/courses/${lecture.course.id}`"
-          class="text-sm text-muted hover:underline"
+          class="inline-flex items-center gap-1 rounded text-sm font-medium text-muted transition-colors hover:text-default focus-visible:outline-2 focus-visible:outline-primary"
         >
+          <UIcon
+            name="i-lucide-arrow-left"
+            class="size-4"
+          />
           {{ lecture.course.title }}
         </NuxtLink>
-        <div class="mt-1 flex items-center gap-3">
-          <h1 class="text-2xl font-bold">
+        <div class="flex items-center gap-3">
+          <h1 class="text-2xl font-bold tracking-tight text-highlighted">
             {{ lecture.title || t('lecture.untitled') }}
           </h1>
           <LectureLiveBadge v-if="isLive" />
@@ -100,11 +105,13 @@ async function onAsk(text: string) {
         data-testid="lecture-ended"
       >
         <div class="flex flex-col items-center gap-3 py-6 text-center">
-          <UIcon
-            name="i-lucide-circle-check"
-            class="size-10 text-muted"
-          />
-          <p class="text-lg font-semibold">
+          <span class="flex size-14 items-center justify-center rounded-full bg-success/10 text-success">
+            <UIcon
+              name="i-lucide-circle-check"
+              class="size-7"
+            />
+          </span>
+          <p class="text-lg font-semibold text-highlighted">
             {{ t('lecture.ended') }}
           </p>
           <p class="text-muted">
@@ -112,7 +119,9 @@ async function onAsk(text: string) {
           </p>
           <UButton
             to="/dashboard"
+            color="neutral"
             variant="outline"
+            icon="i-lucide-layout-grid"
           >
             {{ t('join.toDashboard') }}
           </UButton>
@@ -120,19 +129,30 @@ async function onAsk(text: string) {
       </UCard>
 
       <template v-else>
-        <UCard v-if="deck && lecture.currentSlide > 0">
+        <UCard
+          v-if="deck && lecture.currentSlide > 0"
+          :ui="{ body: 'p-3 sm:p-3' }"
+        >
           <FeedbackSlidePicker
             v-model="referencedSlide"
             :current-slide="lecture.currentSlide"
             :doc="doc"
           />
         </UCard>
-        <FeedbackButtons
-          :cooldowns="sender.cooldowns.value"
-          :sending="sender.sending.value"
-          @send="onSend"
-          @ask="questionForm?.focus()"
-        />
+        <section
+          class="space-y-2"
+          :aria-label="t('feedback.studentHeading')"
+        >
+          <p class="text-sm text-muted">
+            {{ t('feedback.studentHint') }}
+          </p>
+          <FeedbackButtons
+            :cooldowns="sender.cooldowns.value"
+            :sending="sender.sending.value"
+            @send="onSend"
+            @ask="questionForm?.focus()"
+          />
+        </section>
         <FeedbackExampleList
           v-if="example.shown.value.length"
           :examples="example.shown.value"

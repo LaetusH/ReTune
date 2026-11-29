@@ -9,3 +9,9 @@ config.global.stubs.UTooltip = defineComponent({
   name: 'UTooltipStub',
   setup: (_, { slots }) => () => slots.default?.(),
 })
+
+/** Popovers render their trigger and their content inline (no portal, always open), so menus can be clicked. */
+config.global.stubs.UPopover = defineComponent({
+  name: 'UPopoverStub',
+  setup: (_, { slots }) => () => [slots.default?.(), slots.content?.({ close: () => {} })],
+})

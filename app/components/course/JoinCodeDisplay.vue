@@ -18,24 +18,28 @@ async function copy() {
 
 <template>
   <div
-    class="space-y-3"
+    class="space-y-4"
     data-testid="join-code"
   >
-    <p class="text-sm font-medium text-muted">
-      {{ t('course.joinCodeLabel') }}
-    </p>
-    <p
-      class="font-mono text-5xl font-bold tracking-[0.3em]"
-      data-testid="join-code-value"
-    >
-      {{ code }}
-    </p>
-    <div class="flex flex-wrap items-center gap-2">
+    <div class="rounded-lg bg-elevated/60 px-4 py-3 text-center">
+      <p class="text-xs font-medium tracking-wide text-muted uppercase">
+        {{ t('course.joinCodeLabel') }}
+      </p>
+      <p
+        class="font-mono text-4xl font-bold tracking-[0.25em] text-highlighted sm:text-5xl"
+        data-testid="join-code-value"
+      >
+        {{ code }}
+      </p>
+    </div>
+    <UFieldGroup class="w-full">
       <UInput
         :model-value="link"
         readonly
         class="min-w-0 flex-1"
+        :ui="{ base: 'font-mono text-xs' }"
         :aria-label="t('course.joinLink')"
+        @focus="($event.target as HTMLInputElement).select()"
       />
       <UButton
         icon="i-lucide-copy"
@@ -45,10 +49,11 @@ async function copy() {
       >
         {{ t('common.copy') }}
       </UButton>
-      <CourseJoinQrPopover
-        :code="code"
-        label
-      />
-    </div>
+    </UFieldGroup>
+    <CourseJoinQrPopover
+      :code="code"
+      label
+      block
+    />
   </div>
 </template>

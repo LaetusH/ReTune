@@ -41,7 +41,7 @@ async function copy() {
         size="xs"
         :color="prominent ? 'warning' : 'neutral'"
         variant="soft"
-        class="shrink-0"
+        class="min-w-16 shrink-0 justify-center"
         :aria-label="t('slides.proofread.showSlide', { n: issue.slideIndex + 1 })"
         data-testid="deck-issue-show"
         @click="emit('show')"
@@ -53,15 +53,18 @@ async function copy() {
       class="min-w-0 flex-1 space-y-0.5"
       :class="prominent ? 'text-sm' : 'text-xs text-muted'"
     >
-      <p class="break-words">
+      <!-- leading-6: the first line is as tall as the xs buttons beside it, so they line up. -->
+      <p class="break-words leading-6">
         <del
           class="decoration-2"
           :class="prominent ? 'text-error decoration-error/60' : 'decoration-muted'"
         >{{ issue.excerpt }}</del>
-        <UIcon
-          name="i-lucide-arrow-right"
-          class="mx-1 inline-block size-3.5 align-[-0.125em] text-muted"
-        />
+        <span class="mx-1 inline-flex h-[1lh] items-center align-top">
+          <UIcon
+            name="i-lucide-arrow-right"
+            class="size-3.5 text-muted"
+          />
+        </span>
         <ins
           v-if="issue.suggestion"
           class="font-medium no-underline"

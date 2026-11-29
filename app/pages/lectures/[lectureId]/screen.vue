@@ -28,6 +28,14 @@ function goFullscreen() {
   fullscreen.enter()
 }
 
+// The presenter tells this window to go fullscreen on the lecturer's first key press or click there.
+usePresentationScreenReporter(lectureId, { isFullscreen: fullscreen.isFullscreen, enterFullscreen: () => fullscreen.enter() })
+/** Opened from the presenter: going fullscreen can also start from there. */
+const hasPresenter = ref(false)
+onMounted(() => {
+  hasPresenter.value = !!window.opener
+})
+
 function onKeydown(event: KeyboardEvent) {
   if (event.key === 'f' || event.key === 'F') {
     event.preventDefault()
@@ -124,6 +132,10 @@ const showJoinCode = computed(() => joinCode.visible.value && !!code.value && !e
         class="size-12"
       />
       <span class="text-2xl font-semibold">{{ t('screen.clickFullscreen') }}</span>
+      <span
+        v-if="hasPresenter"
+        class="text-base text-white/80"
+      >{{ t('screen.presenterHint') }}</span>
       <span class="text-sm text-white/70">{{ t('screen.hint') }}</span>
     </button>
   </div>

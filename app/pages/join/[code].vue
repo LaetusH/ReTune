@@ -44,7 +44,7 @@ const error = computed(() => {
       <template v-if="error">
         <UIcon
           name="i-lucide-circle-alert"
-          class="mx-auto size-10 text-error"
+          class="mx-auto block size-10 text-error"
         />
         <p
           class="mt-3 font-medium"
@@ -63,7 +63,7 @@ const error = computed(() => {
       <template v-else>
         <UIcon
           name="i-lucide-loader-circle"
-          class="mx-auto size-10 animate-spin text-primary"
+          class="mx-auto block size-10 animate-spin text-primary"
         />
         <p class="mt-3">
           {{ t('join.joining', { code }) }}

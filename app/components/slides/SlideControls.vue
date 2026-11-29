@@ -32,50 +32,59 @@ function onJump() {
 
 <template>
   <div
-    class="flex flex-wrap items-center gap-3"
+    class="flex flex-wrap items-center justify-between gap-3"
     data-testid="slide-controls"
   >
-    <UButton
-      icon="i-lucide-chevron-left"
-      size="lg"
-      color="neutral"
-      variant="outline"
-      :disabled="index <= 0"
-      :aria-label="t('slides.prev')"
-      @click="emit('prev')"
-    />
-    <span
-      class="min-w-20 text-center font-mono text-lg tabular-nums"
-      data-testid="slide-counter"
-    >{{ t('slides.counter', { current: Math.min(index + 1, pageCount), total: pageCount }) }}</span>
-    <UButton
-      icon="i-lucide-chevron-right"
-      size="lg"
-      color="neutral"
-      variant="outline"
-      :disabled="index >= pageCount - 1"
-      :aria-label="t('slides.next')"
-      @click="emit('next')"
-    />
+    <div class="flex items-center gap-2">
+      <UButton
+        icon="i-lucide-chevron-left"
+        size="lg"
+        color="neutral"
+        variant="outline"
+        :disabled="index <= 0"
+        :aria-label="t('slides.prev')"
+        @click="emit('prev')"
+      />
+      <span
+        class="min-w-24 rounded-md bg-elevated px-3 py-1.5 text-center font-mono text-base font-medium tabular-nums"
+        data-testid="slide-counter"
+      >{{ t('slides.counter', { current: Math.min(index + 1, pageCount), total: pageCount }) }}</span>
+      <UButton
+        icon="i-lucide-chevron-right"
+        size="lg"
+        :disabled="index >= pageCount - 1"
+        :aria-label="t('slides.next')"
+        @click="emit('next')"
+      />
+      <span class="ml-2 hidden items-center gap-1 text-xs text-muted xl:flex">
+        <UKbd value="arrowleft" />
+        <UKbd value="arrowright" />
+        {{ t('slides.keyboardHint') }}
+      </span>
+    </div>
     <form
-      class="flex items-center gap-2"
+      class="flex items-center"
       @submit.prevent="onJump"
     >
-      <UInputNumber
-        v-model="jump"
-        :min="1"
-        :max="pageCount"
-        :placeholder="t('slides.jumpPlaceholder')"
-        :aria-label="t('slides.jump')"
-        class="w-28"
-      />
-      <UButton
-        type="submit"
-        color="neutral"
-        variant="soft"
-      >
-        {{ t('slides.go') }}
-      </UButton>
+      <UFieldGroup>
+        <UInputNumber
+          v-model="jump"
+          :min="1"
+          :max="pageCount"
+          :placeholder="t('slides.jumpPlaceholder')"
+          :aria-label="t('slides.jump')"
+          :increment="false"
+          :decrement="false"
+          class="w-24"
+        />
+        <UButton
+          type="submit"
+          color="neutral"
+          variant="outline"
+        >
+          {{ t('slides.go') }}
+        </UButton>
+      </UFieldGroup>
     </form>
   </div>
 </template>

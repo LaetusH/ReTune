@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const props = withDefaults(defineProps<{ code: string, size?: 'md' | 'lg', label?: boolean }>(), { size: 'md', label: false })
+const props = withDefaults(defineProps<{ code: string, size?: 'md' | 'lg', label?: boolean, block?: boolean }>(), { size: 'md', label: false, block: false })
 
 const { t } = useI18n()
 const apiError = useApiError()
@@ -22,6 +22,7 @@ async function download(format: 'png' | 'svg') {
       :color="joinLink.localOnly.value ? 'warning' : 'neutral'"
       variant="outline"
       :size="size"
+      :block="block"
       :aria-label="t('join.qrCode')"
       :title="t('join.qrCode')"
       data-testid="join-qr-button"
