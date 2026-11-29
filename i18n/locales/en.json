@@ -314,7 +314,7 @@
     },
     "examples": {
       "title": "Example requests",
-      "requested": "A student needs an example – no well-supported one was found automatically.",
+      "requested": "A student needs an example – no well-supported one was found automatically. | {n} students need an example – no well-supported one was found automatically.",
       "generated": "AI examples shown to students ({n})",
       "shown": "Shown to {n} student | Shown to {n} students",
       "reasons": {

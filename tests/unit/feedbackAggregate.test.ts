@@ -88,4 +88,14 @@ describe('aggregate', () => {
     // The signal itself still counts once per student.
     expect(result.counts.need_example).toBe(5)
   })
+
+  it('counts open example requests on the same slide once', () => {
+    const escalated = { status: 'escalated' as const, text: null, source: null }
+    const result = aggregate([
+      { ...ev('a', 'need_example', 100), example: escalated, slideIndex: 2 },
+      { ...ev('b', 'need_example', 100), example: escalated, slideIndex: 2 },
+      { ...ev('c', 'need_example', 100), example: escalated, slideIndex: 3 },
+    ], NOW)
+    expect(result.openQuestions).toBe(2)
+  })
 })

@@ -167,6 +167,30 @@ describe('need an example', async () => {
     expect(await ws.waitFor('question.answered')).toMatchObject({ eventId: event.id })
   })
 
+  it('answering one passed-on request answers all requests on that slide', async () => {
+    const { owner, student, course, lecture } = await presenting(['Leaves and their cells QUERY: Stub', 'Roots QUERY: Stub'], 0)
+    const [classmate, latecomer] = await Promise.all([1, 2].map(async () => {
+      const c = client(await createSession(uniqueName('stu'), 'student'))
+      await c.post('/api/courses/join', { code: course.joinCode })
+      return c
+    }))
+    const first = await needExample(student, lecture.id)
+    const second = await needExample(classmate!, lecture.id)
+    await owner.put(`/api/lectures/${lecture.id}/slide`, { index: 1 })
+    const otherSlide = await needExample(latecomer!, lecture.id)
+    for (const [who, event] of [[student, first], [classmate!, second], [latecomer!, otherSlide]] as const) {
+      expect((await settled(who, lecture.id, event.id))?.status).toBe('escalated')
+    }
+
+    const res = await owner.patch(`/api/lectures/${lecture.id}/questions/${second.id}`, { answered: true, wholeGroup: true })
+    expect(res.status).toBe(200)
+    const { events } = (await owner.get<{ events: Array<{ id: string, answeredAt: string | null }> }>(`/api/lectures/${lecture.id}/feedback`)).body
+    const answeredAt = (id: string) => events.find(e => e.id === id)?.answeredAt
+    expect(answeredAt(first.id)).not.toBeNull()
+    expect(answeredAt(second.id)).not.toBeNull()
+    expect(answeredAt(otherSlide.id)).toBeNull()
+  })
+
   it('an unavailable web search escalates', async () => {
     const { student, lecture } = await presenting([`Leaves and their cells QUERY: ${WIKI_FAIL}`], 0)
     const event = await needExample(student, lecture.id)

@@ -123,6 +123,23 @@ describe('ExampleRequests', () => {
     expect(answered[0]!.find('[data-testid="mark-answered"]').exists()).toBe(false)
   })
 
+  it('groups requests passed on for the same slide, with the number of students', async () => {
+    const newest = request(escalated)
+    const older = request({ ...escalated, reason: 'ai_failed' })
+    const otherSlide = request(escalated, { slideIndex: 1 })
+    const wrapper = await mountSuspended(ExampleRequests, { props: { examples: [otherSlide, older, newest] } })
+    const items = wrapper.findAll('[data-testid="example-request"]')
+    expect(items).toHaveLength(2)
+    expect(items[0]!.text()).toContain('2 students need an example')
+    expect(items[0]!.text()).toContain('slide 4')
+    expect(items[0]!.text()).toContain('AI service failed')
+    expect(items[1]!.text()).toContain('A student needs an example')
+    expect(items[1]!.text()).toContain('slide 2')
+    // One click answers the slide: the newest request stands for the group.
+    await items[0]!.find('[data-testid="mark-answered"]').trigger('click')
+    expect(wrapper.emitted('answer')).toEqual([[newest.id]])
+  })
+
   it('shows generated examples once per slide with a count', async () => {
     const wrapper = await mountSuspended(ExampleRequests, { props: { examples: [request(ready), request(ready), request(escalated)] } })
     expect(wrapper.find('[data-testid="generated-examples"]').exists()).toBe(false)

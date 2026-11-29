@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { ExampleSource, FeedbackEvent } from '#shared/types/domain'
+import type { ExampleEscalationReason, ExampleSource, FeedbackEvent } from '#shared/types/domain'
 
 /**
- * Lecturer: "Need an example" requests that were passed on (no trustworthy example found) and the
- * AI examples students were shown.
+ * Lecturer: "Need an example" requests that were passed on (no trustworthy example found), one item
+ * per slide with the number of students, and the AI examples students were shown.
  */
 const props = defineProps<{ examples: FeedbackEvent[] }>()
 const emit = defineEmits<{ answer: [eventId: string] }>()
@@ -11,14 +11,37 @@ const { t } = useI18n()
 const showGenerated = ref(false)
 const showAnswered = ref(false)
 
-const requests = computed(() => props.examples.filter(e => e.example?.status === 'escalated'))
-/** Open requests, newest on top. */
-const escalated = computed(() => requests.value
-  .filter(e => !e.answeredAt)
-  .sort((a, b) => b.createdAt.localeCompare(a.createdAt)))
+interface RequestGroup {
+  key: string
+  slideIndex: number | null
+  /** Newest first. */
+  items: FeedbackEvent[]
+  /** Escalation reasons of its requests (AI unavailable/failed), each once. */
+  reasons: ExampleEscalationReason[]
+  answeredAt: string | null
+}
+
+const requests = computed(() => props.examples.filter(isEscalatedExampleRequest))
+
+/** Requests passed on for the same slide are one item: open and answered ones separately. */
+function bySlide(items: FeedbackEvent[]): RequestGroup[] {
+  const groups = new Map<string, RequestGroup>()
+  for (const e of [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt))) {
+    const key = exampleRequestSlideKey(e)
+    const group = groups.get(key) ?? { key, slideIndex: e.slideIndex, items: [], reasons: [], answeredAt: null }
+    group.items.push(e)
+    const reason = e.example?.reason
+    if (reason && !group.reasons.includes(reason)) group.reasons.push(reason)
+    if (e.answeredAt && (!group.answeredAt || e.answeredAt > group.answeredAt)) group.answeredAt = e.answeredAt
+    groups.set(key, group)
+  }
+  return [...groups.values()]
+}
+
+/** Open requests, slide with the newest request on top. */
+const escalated = computed(() => bySlide(requests.value.filter(e => !e.answeredAt)))
 /** Answered requests are folded away, newest answered on top. */
-const answered = computed(() => requests.value
-  .filter(e => e.answeredAt)
+const answered = computed(() => bySlide(requests.value.filter(e => e.answeredAt))
   .sort((a, b) => b.answeredAt!.localeCompare(a.answeredAt!)))
 const requestGroups = computed(() => [
   { key: 'open', items: escalated.value },
@@ -83,22 +106,23 @@ const generated = computed(() => {
       >
         <li
           v-for="request in group.items"
-          :key="request.id"
+          :key="request.key"
           class="rounded-lg border border-default p-3"
           :class="{ 'opacity-50': request.answeredAt }"
           data-testid="example-request"
         >
-          <p>{{ t('feedback.examples.requested') }}</p>
+          <p>{{ t('feedback.examples.requested', { n: request.items.length }, request.items.length) }}</p>
           <p
-            v-if="request.example?.reason"
+            v-for="reason in request.reasons"
+            :key="reason"
             class="mt-1 text-xs text-error"
             data-testid="example-request-reason"
           >
-            {{ t(`feedback.examples.reasons.${request.example.reason}`) }}
+            {{ t(`feedback.examples.reasons.${reason}`) }}
           </p>
           <div class="mt-2 flex items-center justify-between gap-2 text-xs text-muted">
             <span>
-              {{ $d(new Date(request.createdAt), 'time') }}
+              {{ $d(new Date(request.items[0]!.createdAt), 'time') }}
               <template v-if="request.slideIndex !== null">
                 · {{ t('feedback.questions.onSlide', { n: request.slideIndex + 1 }) }}
               </template>
@@ -109,7 +133,7 @@ const generated = computed(() => {
               variant="soft"
               icon="i-lucide-check"
               data-testid="mark-answered"
-              @click="emit('answer', request.id)"
+              @click="emit('answer', request.items[0]!.id)"
             >
               {{ t('feedback.questions.markAnswered') }}
             </UButton>

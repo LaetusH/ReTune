@@ -1,6 +1,7 @@
 import type { FeedbackEvent, FeedbackSignal } from '../types/domain'
 import { FEEDBACK_SIGNALS } from '../types/domain'
 import { isQuestionVisible } from './questionModeration'
+import { exampleRequestSlideKey, isEscalatedExampleRequest } from './exampleRequests'
 
 export const FEEDBACK_WINDOW_MS = 120_000
 
@@ -18,13 +19,14 @@ export interface FeedbackAggregate {
   balance: number
   /**
    * Unanswered questions the lecturer sees by default (not windowed; filtered ones excluded; similar
-   * questions of one group count once), plus unanswered example requests passed on to the lecturer.
+   * questions of one group count once), plus slides with unanswered example requests passed on to the
+   * lecturer (several requests on one slide count once).
    */
   openQuestions: number
 }
 
 type AggregatableEvent = Pick<FeedbackEvent, 'userId' | 'type' | 'createdAt' | 'answeredAt'>
-  & Partial<Pick<FeedbackEvent, 'moderation' | 'example' | 'questionGroupId'>>
+  & Partial<Pick<FeedbackEvent, 'moderation' | 'example' | 'questionGroupId' | 'slideIndex'>>
 
 /**
  * Aggregates feedback relative to `now` (server-aligned ms). An event counts if
@@ -40,6 +42,7 @@ export function aggregate(
   const active = new Set<string>()
   let openQuestions = 0
   const openGroups = new Set<string>()
+  const openExampleSlides = new Set<string>()
 
   for (const event of events) {
     if (event.type === 'question' && !event.answeredAt
@@ -47,7 +50,7 @@ export function aggregate(
       if (!event.questionGroupId) openQuestions++
       else openGroups.add(event.questionGroupId)
     }
-    if (event.type === 'need_example' && event.example?.status === 'escalated' && !event.answeredAt) openQuestions++
+    if (isEscalatedExampleRequest(event) && !event.answeredAt) openExampleSlides.add(exampleRequestSlideKey(event))
     const age = now - Date.parse(event.createdAt)
     if (!(age < windowMs)) continue
     active.add(event.userId)
@@ -61,6 +64,6 @@ export function aggregate(
     activeStudents: active.size,
     enrolled,
     balance: pace ? (counts.too_fast - counts.too_slow) / pace : 0,
-    openQuestions: openQuestions + openGroups.size,
+    openQuestions: openQuestions + openGroups.size + openExampleSlides.size,
   }
 }

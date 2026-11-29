@@ -6,8 +6,9 @@ import { topics } from '#shared/types/realtime'
 /**
  * Lecturer: `{ answered: true }` and/or `{ moderation }` (overrides the AI) for questions;
  * `{ answered: true }` also for example requests passed on to the lecturer (escalated need_example).
- * `wholeGroup: true` applies the change to every question of the question's group (similar questions);
- * without it, a moderation change takes the question out of its group.
+ * `wholeGroup: true` applies the change to every question of the question's group (similar questions),
+ * or for an example request to every request passed on for the same slide; without it, a moderation
+ * change takes the question out of its group.
  */
 export default defineEventHandler(async (event): Promise<FeedbackEvent> => {
   const { id, eventId } = await getValidatedRouterParams(event, validateWith(questionParamsSchema))
@@ -22,13 +23,22 @@ export default defineEventHandler(async (event): Promise<FeedbackEvent> => {
   if (row.type === 'need_example' && (row.exampleStatus !== 'escalated' || input.moderation)) {
     throw apiError(404, 'not_found', 'Question not found')
   }
-  const targets = input.wholeGroup && row.questionGroupId
-    ? await db.select().from(feedbackEvents).where(and(
-        eq(feedbackEvents.lectureId, lecture.id),
-        eq(feedbackEvents.type, 'question'),
-        eq(feedbackEvents.questionGroupId, row.questionGroupId),
-      ))
-    : [row]
+  const targets = !input.wholeGroup
+    ? [row]
+    : row.type === 'need_example'
+      ? await db.select().from(feedbackEvents).where(and(
+          eq(feedbackEvents.lectureId, lecture.id),
+          eq(feedbackEvents.type, 'need_example'),
+          eq(feedbackEvents.exampleStatus, 'escalated'),
+          row.slideIndex === null ? isNull(feedbackEvents.slideIndex) : eq(feedbackEvents.slideIndex, row.slideIndex),
+        ))
+      : row.questionGroupId
+        ? await db.select().from(feedbackEvents).where(and(
+            eq(feedbackEvents.lectureId, lecture.id),
+            eq(feedbackEvents.type, 'question'),
+            eq(feedbackEvents.questionGroupId, row.questionGroupId),
+          ))
+        : [row]
   const topic = topics.lectureFeedback(lecture.id)
   let updated = row
 

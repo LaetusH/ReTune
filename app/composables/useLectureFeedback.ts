@@ -36,12 +36,19 @@ export function useLectureFeedback(lectureId: MaybeRefOrGetter<string>) {
     }
   }
 
-  /** The event and, for a grouped question, all questions of its group. */
+  /**
+   * The event and, for a grouped question, all questions of its group; for an example request passed
+   * on to the lecturer, all such requests on the same slide.
+   */
   function withGroup(event: FeedbackEvent) {
+    if (isEscalatedExampleRequest(event)) {
+      const key = exampleRequestSlideKey(event)
+      return events.value.filter(e => isEscalatedExampleRequest(e) && exampleRequestSlideKey(e) === key)
+    }
     return event.questionGroupId ? events.value.filter(e => e.questionGroupId === event.questionGroupId) : [event]
   }
 
-  /** Marks the question and all similar questions of its group answered (optimistic). */
+  /** Marks the question and all similar questions of its group (or requests of its slide) answered (optimistic). */
   async function markAnswered(eventId: string) {
     const event = events.value.find(e => e.id === eventId)
     if (!event) return

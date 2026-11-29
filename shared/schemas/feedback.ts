@@ -30,7 +30,8 @@ export interface QuestionFormInput {
 
 /**
  * Lecturer: mark answered and/or override the moderation category. `wholeGroup`: apply it to every
- * question of the question's group (without it, a moderation change takes the question out of its group).
+ * question of the question's group, or to every example request passed on for the same slide (without
+ * it, a moderation change takes the question out of its group).
  */
 export const updateQuestionSchema = z.object({
   answered: z.literal(true).optional(),
