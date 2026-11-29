@@ -1,13 +1,14 @@
-import { and, eq, inArray, isNull } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, isNull, or } from 'drizzle-orm'
 import { questionParamsSchema, updateQuestionSchema } from '#shared/schemas/feedback'
 import type { FeedbackEvent } from '#shared/types/domain'
 import { topics } from '#shared/types/realtime'
 
 /**
  * Lecturer: `{ answered: true }` and/or `{ moderation }` (overrides the AI) for questions;
- * `{ answered: true }` also for example requests passed on to the lecturer (escalated need_example).
+ * `{ answered: true }` also for example requests for the lecturer (escalated need_example, or a
+ * student asked for one after the AI example).
  * `wholeGroup: true` applies the change to every question of the question's group (similar questions),
- * or for an example request to every request passed on for the same slide; without it, a moderation
+ * or for an example request to every request passed on for the same slide (of the same deck); without it, a moderation
  * change takes the question out of its group.
  */
 export default defineEventHandler(async (event): Promise<FeedbackEvent> => {
@@ -20,7 +21,9 @@ export default defineEventHandler(async (event): Promise<FeedbackEvent> => {
 
   const [row] = await db.select().from(feedbackEvents).where(match).limit(1)
   if (!row) throw apiError(404, 'not_found', 'Question not found')
-  if (row.type === 'need_example' && (row.exampleStatus !== 'escalated' || input.moderation)) {
+  // Example requests for the lecturer: passed on, or asked for after the AI example (answered only).
+  const forLecturer = (r: typeof row) => r.exampleStatus === 'escalated' || (r.exampleStatus === 'ready' && r.exampleLecturerRequestedAt !== null)
+  if (row.type === 'need_example' && (!forLecturer(row) || input.moderation)) {
     throw apiError(404, 'not_found', 'Question not found')
   }
   const targets = !input.wholeGroup
@@ -29,7 +32,11 @@ export default defineEventHandler(async (event): Promise<FeedbackEvent> => {
       ? await db.select().from(feedbackEvents).where(and(
           eq(feedbackEvents.lectureId, lecture.id),
           eq(feedbackEvents.type, 'need_example'),
-          eq(feedbackEvents.exampleStatus, 'escalated'),
+          or(
+            eq(feedbackEvents.exampleStatus, 'escalated'),
+            and(eq(feedbackEvents.exampleStatus, 'ready'), isNotNull(feedbackEvents.exampleLecturerRequestedAt)),
+          ),
+          row.deckId === null ? isNull(feedbackEvents.deckId) : eq(feedbackEvents.deckId, row.deckId),
           row.slideIndex === null ? isNull(feedbackEvents.slideIndex) : eq(feedbackEvents.slideIndex, row.slideIndex),
         ))
       : row.questionGroupId

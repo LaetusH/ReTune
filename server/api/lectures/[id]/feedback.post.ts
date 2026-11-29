@@ -25,16 +25,19 @@ export default defineEventHandler(async (event): Promise<FeedbackCreated> => {
   const eventId = ulid()
   const isQuestion = input.type === 'question'
   const moderate = isQuestion && aiEnabled()
-  // "Need an example" also starts an example lookup (or goes to the lecturer straight away without AI).
-  const example = input.type === 'need_example' ? initialExampleColumns(user.id, lecture.id) : null
+  const slideIndex = input.slideIndex ?? lecture.currentSlide
+  // "Need an example" reuses an example found for the slide before, or starts a lookup
+  // (or goes to the lecturer straight away without AI).
+  const example = input.type === 'need_example' ? await initialExampleColumns(user.id, lecture.id, lecture.deckId, slideIndex) : null
   await db.insert(schema.feedbackEvents).values({
     id: eventId,
     lectureId: lecture.id,
     userId: user.id,
     type: input.type,
     text: input.text,
+    deckId: lecture.deckId,
     // The server is the source of truth for the current slide; a student may name an earlier one.
-    slideIndex: input.slideIndex ?? lecture.currentSlide,
+    slideIndex,
     // Questions start pending and are classified in the background; without AI they count as useful.
     ...(isQuestion
       ? moderate

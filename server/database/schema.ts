@@ -119,6 +119,15 @@ export const lectures = mysqlTable('lectures', {
   index('lectures_course_status_idx').on(t.courseId, t.status),
 ])
 
+/** The slide a lecture was last on in each deck it showed, so switching back resumes there. */
+export const lectureDeckSlides = mysqlTable('lecture_deck_slides', {
+  lectureId: ref('lecture_id').notNull().references(() => lectures.id, { onDelete: 'cascade' }),
+  deckId: ref('deck_id').notNull().references(() => decks.id, { onDelete: 'cascade' }),
+  slideIndex: int('slide_index').notNull(),
+}, t => [
+  primaryKey({ columns: [t.lectureId, t.deckId] }),
+])
+
 /**
  * Similar questions of a lecture, shown to the lecturer as one summarised question.
  * Every on-topic or administrative question gets a group (possibly of one), see `server/utils/questionGroups.ts`.
@@ -138,6 +147,8 @@ export const feedbackEvents = mysqlTable('feedback_events', {
   lectureId: ref('lecture_id').notNull().references(() => lectures.id, { onDelete: 'cascade' }),
   userId: ref('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   type: mysqlEnum('type', FEEDBACK_TYPES).notNull(),
+  /** The deck shown when it was sent: `slideIndex` refers to it (a lecture may switch decks). */
+  deckId: ref('deck_id').references(() => decks.id, { onDelete: 'set null' }),
   slideIndex: int('slide_index'),
   text: varchar('text', { length: 500 }),
   answeredAt: timestamp('answered_at'),
@@ -157,11 +168,15 @@ export const feedbackEvents = mysqlTable('feedback_events', {
   exampleSourceSlide: int('example_source_slide'),
   exampleSourceUrl: varchar('example_source_url', { length: 1000 }),
   exampleReason: mysqlEnum('example_reason', EXAMPLE_ESCALATION_REASONS),
+  /** The student asked the lecturer for an example after the AI one (`ready`) did not help. */
+  exampleLecturerRequestedAt: timestamp('example_lecturer_requested_at'),
   /** Questions only: the group of similar questions it belongs to (set after moderation). */
   questionGroupId: ref('question_group_id').references(() => questionGroups.id, { onDelete: 'set null' }),
   createdAt: createdAt(),
 }, t => [
   index('feedback_lecture_created_idx').on(t.lectureId, t.createdAt),
+  // Reusing an example already found for a slide of the deck (any lecture).
+  index('feedback_deck_slide_idx').on(t.deckId, t.slideIndex),
 ])
 
 export type UserRow = typeof users.$inferSelect

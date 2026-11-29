@@ -76,7 +76,7 @@ describe('need an example', async () => {
   it('tier 1: an example from the current slide, reviewed against its text, cited with deck and slide', async () => {
     const { owner, student, lecture, ws } = await presenting(['Intro', 'Binary search EXAMPLE: guessing 37 in 1 to 100 takes 7 halvings'], 1)
     const event = await needExample(student, lecture.id)
-    expect(event.example).toEqual({ status: 'pending', text: null, title: null, concept: null, source: null, reason: null })
+    expect(event.example).toEqual({ status: 'pending', text: null, title: null, concept: null, source: null, reason: null, lecturerRequestedAt: null })
     // The signal is counted as before.
     expect(await ws.waitFor('feedback.created')).toMatchObject({ event: { type: 'need_example', slideIndex: 1 } })
 
@@ -88,6 +88,7 @@ describe('need an example', async () => {
       concept: 'search',
       source: { kind: 'current_slide', title: 'Week 2', slide: 2, url: null },
       reason: null,
+      lecturerRequestedAt: null,
     })
     expect(await schemaNames()).toEqual(['example_generation', 'example_review'])
     const review = (await mockRequests(aiMock))[1]!.messages.find(m => m.role === 'user')!.content
@@ -114,6 +115,89 @@ describe('need an example', async () => {
     expect((await owner.get(`/api/lectures/${lecture.id}/feedback`)).body.events.filter((e: { example: unknown }) => e.example)).toHaveLength(2)
   })
 
+  /** Ends the lecture and starts the next one with the same deck on `slide`. */
+  async function nextLecture(w: Awaited<ReturnType<typeof presenting>>, slide: number) {
+    await w.owner.post(`/api/lectures/${w.lecture.id}/end`)
+    const lecture = (await w.owner.post(`/api/courses/${w.course.id}/lectures`, { deckId: w.deck.id })).body
+    if (slide) await w.owner.put(`/api/lectures/${lecture.id}/slide`, { index: slide })
+    await clearMockRequests(aiMock)
+    return lecture as { id: string }
+  }
+
+  it('an example found for a slide is reused in a later lecture without asking the AI', async () => {
+    const w = await presenting(['Intro', 'Binary search EXAMPLE: halving the range each step'], 1)
+    const first = await settled(w.student, w.lecture.id, (await needExample(w.student, w.lecture.id)).id)
+    const lecture = await nextLecture(w, 1)
+    const other = client(await createSession(uniqueName('stu'), 'student'))
+    await other.post('/api/courses/join', { code: w.course.joinCode })
+    const event = await needExample(other, lecture.id)
+    // Straight from the database: already in the reply, no lookup to wait for.
+    expect(event.example).toEqual(first)
+    expect(await settled(other, lecture.id, event.id)).toEqual(first)
+    expect(await schemaNames()).toEqual([])
+  })
+
+  it('a student can ask the lecturer after the AI example; the lecturer sees and answers it', async () => {
+    const { owner, student, lecture, ws } = await presenting(['Intro', 'Binary search EXAMPLE: halving the range each step'], 1)
+    const event = await needExample(student, lecture.id)
+    expect((await settled(student, lecture.id, event.id))?.status).toBe('ready')
+    await ws.waitFor('example.updated')
+
+    const asked = await student.post(`/api/lectures/${lecture.id}/examples/${event.id}/lecturer`)
+    expect(asked.status).toBe(200)
+    expect(asked.body.example).toMatchObject({ status: 'ready', text: 'For instance: halving the range each step', lecturerRequestedAt: expect.any(String) })
+    expect(await ws.waitFor('example.updated')).toMatchObject({ eventId: event.id, example: { lecturerRequestedAt: asked.body.example.lecturerRequestedAt } })
+    // Idempotent.
+    expect((await student.post(`/api/lectures/${lecture.id}/examples/${event.id}/lecturer`)).body.example.lecturerRequestedAt).toBe(asked.body.example.lecturerRequestedAt)
+    // Only the student's own AI example, and not by the lecturer.
+    expect((await owner.post(`/api/lectures/${lecture.id}/examples/${event.id}/lecturer`)).status).toBe(403)
+
+    const listed = (await owner.get(`/api/lectures/${lecture.id}/feedback`)).body.events.find((e: { id: string }) => e.id === event.id)
+    expect(listed.example.lecturerRequestedAt).toBe(asked.body.example.lecturerRequestedAt)
+    const answered = await owner.patch(`/api/lectures/${lecture.id}/questions/${event.id}`, { answered: true, wholeGroup: true })
+    expect(answered.status).toBe(200)
+    expect(answered.body.answeredAt).toEqual(expect.any(String))
+  })
+
+  it('only an AI example can be passed to the lecturer', async () => {
+    const { student, lecture } = await presenting(['Intro', 'Nothing to see'], 1)
+    const event = await needExample(student, lecture.id)
+    expect((await settled(student, lecture.id, event.id))?.status).toBe('escalated')
+    expect((await student.post(`/api/lectures/${lecture.id}/examples/${event.id}/lecturer`)).status).toBe(404)
+  })
+
+  it('lists the examples a student already got for a slide, newest first', async () => {
+    const w = await presenting(['Binary search EXAMPLE: guessing a number by halving', 'Phone book EXAMPLE: open the middle page first'], 0)
+    const empty = await w.student.get(`/api/lectures/${w.lecture.id}/examples`)
+    expect(empty.body).toEqual({ deckId: w.deck.id, slideIndex: 0, examples: [] })
+    const first = await settled(w.student, w.lecture.id, (await needExample(w.student, w.lecture.id)).id)
+    const lecture = await nextLecture(w, 1)
+    const again = await w.student.post(`/api/lectures/${lecture.id}/feedback`, { type: 'need_example', slideIndex: 0 })
+    const second = await settled(w.student, lecture.id, again.body.event.id)
+
+    const listed = await w.student.get(`/api/lectures/${lecture.id}/examples?slideIndex=0`)
+    expect(listed.body.slideIndex).toBe(0)
+    expect(listed.body.examples.map((e: { example: { text: string } }) => e.example.text)).toEqual([second!.text, first!.text])
+    // Default: the current slide (none there); other students see only their own.
+    expect((await w.student.get(`/api/lectures/${lecture.id}/examples`)).body).toMatchObject({ slideIndex: 1, examples: [] })
+    const other = client(await createSession(uniqueName('stu'), 'student'))
+    await other.post('/api/courses/join', { code: w.course.joinCode })
+    expect((await other.get(`/api/lectures/${lecture.id}/examples?slideIndex=0`)).body.examples).toEqual([])
+    expect((await w.student.get(`/api/lectures/${lecture.id}/examples?slideIndex=-1`)).status).toBe(400)
+    expect((await w.owner.get(`/api/lectures/${lecture.id}/examples`)).status).toBe(403)
+  })
+
+  it('a student asking again on the same slide gets a different example', async () => {
+    const w = await presenting(['Binary search EXAMPLE: guessing a number by halving', 'Phone book EXAMPLE: open the middle page first'], 0)
+    const first = await settled(w.student, w.lecture.id, (await needExample(w.student, w.lecture.id)).id)
+    expect(first?.text).toBe('For instance: guessing a number by halving')
+    const lecture = await nextLecture(w, 0)
+    const again = await settled(w.student, lecture.id, (await needExample(w.student, lecture.id)).id)
+    expect(again?.text).toBe('For instance: open the middle page first')
+    const prompt = (await mockRequests(aiMock))[0]!.messages.find(m => m.role === 'user')!.content
+    expect(prompt).toContain('<avoid>\n- For instance: guessing a number by halving\n</avoid>')
+  })
+
   it('an example a few slides later in the same lecture is used (image-only slides skipped)', async () => {
     const { student, lecture } = await presenting(['Personas: identify distinct user groups', '', 'Persona example EXAMPLE: Max is 22 and uses the cinema app daily'], 0)
     const event = await needExample(student, lecture.id)
@@ -124,6 +208,7 @@ describe('need an example', async () => {
       concept: 'example',
       source: { kind: 'current_deck', title: 'Week 2', slide: 3, url: null },
       reason: null,
+      lecturerRequestedAt: null,
     })
     const prompt = (await mockRequests(aiMock))[0]!.messages.find(m => m.role === 'user')!.content
     expect(prompt).toContain('Nearby slide of the same lecture: "Week 2", slide 3')
@@ -145,6 +230,7 @@ describe('need an example', async () => {
       concept: 'trees',
       source: { kind: 'course_deck', title: 'Algorithms 1', slide: 2, url: null },
       reason: null,
+      lecturerRequestedAt: null,
     })
     expect(await schemaNames()).toEqual(['example_generation', 'example_review', 'example_generation', 'example_review'])
   })
@@ -166,7 +252,7 @@ describe('need an example', async () => {
   it('weak web sources: the request is passed to the lecturer', async () => {
     const { owner, student, lecture, ws } = await presenting(['Leaves and their cells QUERY: Stub'], 0)
     const event = await needExample(student, lecture.id)
-    expect(await settled(student, lecture.id, event.id)).toEqual({ status: 'escalated', text: null, title: null, concept: null, source: null, reason: null })
+    expect(await settled(student, lecture.id, event.id)).toEqual({ status: 'escalated', text: null, title: null, concept: null, source: null, reason: null, lecturerRequestedAt: null })
     expect(await ws.waitFor('example.updated')).toMatchObject({ eventId: event.id, example: { status: 'escalated' } })
 
     // The lecturer can mark it answered like a question, but not moderate it.

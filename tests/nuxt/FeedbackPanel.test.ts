@@ -12,6 +12,7 @@ function event(partial: Partial<FeedbackEvent>): FeedbackEvent {
     id: `01ARZ3NDEKTSV4RRFFQ69G5F${String(n).padStart(2, '0')}`,
     userId: `u${n}`,
     type: 'too_fast',
+    deckId: 'D1',
     slideIndex: 0,
     text: null,
     answeredAt: null,
@@ -46,6 +47,27 @@ describe('FeedbackPanel', () => {
     expect(wrapper.find('[data-testid="active-students"]').text()).toBe('5 of 30 students active')
     expect(wrapper.text()).toContain('What is a monad?')
     expect(wrapper.text()).toContain('slide 5')
+  })
+
+  it('shows how many students asked for an example recently and what became of it', async () => {
+    const example = (status: 'ready' | 'pending' | 'escalated', lecturerRequestedAt: string | null = null) =>
+      ({ status, text: status === 'ready' ? 'An example' : null, title: null, concept: null, source: null, reason: null, lecturerRequestedAt })
+    const requests = [
+      // a: an AI example, then asked the lecturer (the newer request counts).
+      event({ type: 'need_example', userId: 'a', example: example('ready'), createdAt: new Date(NOW - 60_000).toISOString() }),
+      event({ type: 'need_example', userId: 'a', example: example('ready', new Date(NOW).toISOString()), createdAt: new Date(NOW - 10_000).toISOString() }),
+      event({ type: 'need_example', userId: 'b', example: example('ready') }),
+      event({ type: 'need_example', userId: 'c', example: example('pending') }),
+      event({ type: 'need_example', userId: 'd', example: example('escalated') }),
+      event({ type: 'need_example', userId: 'e', example: example('ready'), createdAt: new Date(NOW - 600_000).toISOString() }),
+    ]
+    const wrapper = await mountSuspended(FeedbackPanel, { props: { aggregate: aggregate(requests, NOW), questions: [], now: NOW } })
+    expect(wrapper.find('[data-testid="count-need_example"]').text()).toBe('4')
+    expect(wrapper.find('[data-testid="example-window"]').text()).toBe('4 students in the last 2 minutes (5 requests)')
+    expect(wrapper.find('[data-testid="example-breakdown-lecturer"]').text()).toBe('2 waiting for you')
+    expect(wrapper.find('[data-testid="example-breakdown-ai"]').text()).toBe('1 got an AI example')
+    expect(wrapper.find('[data-testid="example-breakdown-pending"]').text()).toBe('1 being looked up')
+    expect(wrapper.find('[data-testid="example-total"]').text()).toBe('6 requests in this lecture')
   })
 
   it('folds answered questions away and emits answer', async () => {

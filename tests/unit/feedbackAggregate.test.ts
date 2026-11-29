@@ -15,6 +15,7 @@ describe('aggregate', () => {
       enrolled: null,
       balance: 0,
       openQuestions: 0,
+      examples: { recentRequests: 0, ai: 0, lecturer: 0, pending: 0, total: 0 },
     })
   })
 
@@ -97,5 +98,26 @@ describe('aggregate', () => {
       { ...ev('c', 'need_example', 100), example: escalated, slideIndex: 3 },
     ], NOW)
     expect(result.openQuestions).toBe(2)
+  })
+
+  it('summarises recent example requests by the latest one per student, and counts the lecture total', () => {
+    const example = (status: 'pending' | 'ready' | 'escalated', lecturerRequestedAt: string | null = null) =>
+      ({ status, text: null, title: null, concept: null, source: null, reason: null, lecturerRequestedAt })
+    const result = aggregate([
+      // a: AI example, then asked the lecturer for another one.
+      { ...ev('a', 'need_example', 90_000), example: example('ready') },
+      { ...ev('a', 'need_example', 10_000), example: example('ready', at(5_000)) },
+      { ...ev('b', 'need_example', 100), example: example('ready') },
+      { ...ev('c', 'need_example', 100), example: example('pending') },
+      { ...ev('d', 'need_example', 100), example: example('escalated') },
+      // Answered by the lecturer: no longer waiting.
+      { ...ev('e', 'need_example', 100, at(50)), example: example('escalated') },
+      // Outside the window: only in the total.
+      { ...ev('f', 'need_example', FEEDBACK_WINDOW_MS + 1), example: example('ready') },
+    ], NOW)
+    expect(result.examples).toEqual({ recentRequests: 6, ai: 1, lecturer: 2, pending: 1, total: 7 })
+    expect(result.counts.need_example).toBe(5)
+    // Asked for after the AI example: open for the lecturer like a passed-on one (same slide: once).
+    expect(result.openQuestions).toBe(1)
   })
 })

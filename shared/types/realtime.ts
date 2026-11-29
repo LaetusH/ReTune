@@ -71,12 +71,14 @@ const feedbackExampleSchema = z.object({
     url: z.string().nullable(),
   }).nullable(),
   reason: z.enum(EXAMPLE_ESCALATION_REASONS).nullable(),
+  lecturerRequestedAt: z.string().nullable(),
 })
 
 const feedbackEventSchema = z.object({
   id: z.string(),
   userId: z.string(),
   type: z.enum(FEEDBACK_TYPES),
+  deckId: z.string().nullable(),
   slideIndex: z.number().int().nullable(),
   text: z.string().nullable(),
   answeredAt: z.string().nullable(),

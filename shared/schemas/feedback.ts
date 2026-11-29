@@ -72,3 +72,8 @@ export const feedbackQuerySchema = z.object({
   /** ISO timestamp: only events created at or after it. */
   since: z.iso.datetime({ offset: true, error: 'validation.since.invalid' }).optional(),
 })
+
+/** `GET /api/lectures/:id/examples?slideIndex=`: the slide of the current deck (default the current one). */
+export const previousExamplesQuerySchema = z.object({
+  slideIndex: z.coerce.number().pipe(slideReferenceSchema).optional(),
+})

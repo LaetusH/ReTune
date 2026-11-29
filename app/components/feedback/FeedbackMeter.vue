@@ -8,6 +8,14 @@ const { t } = useI18n()
 /** Marker position on the balance bar: 0 % = all "too slow", 100 % = all "too fast". */
 const marker = computed(() => `${50 + props.aggregate.balance * 50}%`)
 const hasPace = computed(() => props.aggregate.counts.too_fast + props.aggregate.counts.too_slow > 0)
+const examples = computed(() => props.aggregate.examples)
+/** "4 students in the last 2 minutes", plus the number of requests when some asked more than once. */
+const exampleWindow = computed(() => {
+  const students = props.aggregate.counts.need_example
+  const requests = examples.value.recentRequests
+  const text = t('feedback.meter.exampleStudents', { n: students }, students)
+  return requests > students ? `${text} (${t('feedback.meter.exampleRequests', { n: requests }, requests)})` : text
+})
 </script>
 
 <template>
@@ -54,18 +62,61 @@ const hasPace = computed(() => props.aggregate.counts.too_fast + props.aggregate
       </p>
     </div>
 
-    <div class="flex items-center justify-between rounded-lg bg-warning/10 px-3 py-2">
-      <span class="flex items-center gap-2 font-medium text-warning">
-        <UIcon
-          :name="FEEDBACK_ICONS.need_example"
-          class="size-5"
-        />
-        {{ t('feedback.types.need_example') }}
-      </span>
-      <span
-        class="text-2xl font-bold tabular-nums"
-        data-testid="count-need_example"
-      >{{ $n(aggregate.counts.need_example, 'integer') }}</span>
+    <div
+      class="rounded-lg bg-warning/10 px-3 py-2"
+      data-testid="example-summary"
+    >
+      <div class="flex items-center justify-between">
+        <span class="flex items-center gap-2 font-medium text-warning">
+          <UIcon
+            :name="FEEDBACK_ICONS.need_example"
+            class="size-5"
+          />
+          {{ t('feedback.types.need_example') }}
+        </span>
+        <span
+          class="text-2xl font-bold tabular-nums"
+          data-testid="count-need_example"
+        >{{ $n(aggregate.counts.need_example, 'integer') }}</span>
+      </div>
+      <p
+        class="text-xs text-muted"
+        data-testid="example-window"
+      >
+        {{ exampleWindow }}
+      </p>
+      <ul
+        v-if="aggregate.counts.need_example"
+        class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs"
+        data-testid="example-breakdown"
+      >
+        <li
+          v-if="examples.lecturer"
+          class="font-semibold text-warning"
+          data-testid="example-breakdown-lecturer"
+        >
+          {{ t('feedback.meter.exampleLecturer', { n: examples.lecturer }) }}
+        </li>
+        <li
+          v-if="examples.ai"
+          data-testid="example-breakdown-ai"
+        >
+          {{ t('feedback.meter.exampleAi', { n: examples.ai }) }}
+        </li>
+        <li
+          v-if="examples.pending"
+          class="text-muted"
+          data-testid="example-breakdown-pending"
+        >
+          {{ t('feedback.meter.examplePending', { n: examples.pending }) }}
+        </li>
+      </ul>
+      <p
+        class="mt-1 text-xs text-muted"
+        data-testid="example-total"
+      >
+        {{ t('feedback.meter.exampleTotal', { n: examples.total }, examples.total) }}
+      </p>
     </div>
 
     <p

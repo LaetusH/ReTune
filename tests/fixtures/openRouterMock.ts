@@ -87,13 +87,16 @@ function answer(request: MockChatRequest): { status: number, body: unknown, dela
       return { status: 200, body: reply(JSON.stringify({ summary: `Resummary of ${count} questions` })) }
     }
     case 'example_generation': {
-      // The first source with an EXAMPLE: marker is used; the query comes from `QUERY: word` in the topic.
+      // The first source with an EXAMPLE: marker is used, skipping examples listed in <avoid>;
+      // the query comes from `QUERY: word` in the topic.
       const topic = /<topic>([\s\S]*?)<\/topic>/.exec(prompt)?.[1] ?? ''
+      const avoid = /<avoid>([\s\S]*?)<\/avoid>/.exec(prompt)?.[1] ?? ''
       const searchQuery = new RegExp(`${MOCK_QUERY}\\s*(\\w+)`).exec(topic)?.[1] ?? ''
       for (const [, id, text] of prompt.matchAll(/<source id="([^"]+)">([\s\S]*?)<\/source>/g)) {
         const at = text!.indexOf(MOCK_EXAMPLE)
         if (at === -1) continue
         const example = `For instance: ${text!.slice(at + MOCK_EXAMPLE.length).trim().split(/\s+/).slice(0, 25).join(' ')}`
+        if (avoid.includes(example)) continue
         // Headline: "Example from S2"; concept: the word before the marker, quoted (the server strips quotes).
         const concept = `"${text!.slice(0, at).trim().split(/\s+/).at(-1) ?? ''}"`
         return { status: 200, body: reply(JSON.stringify({ found: true, example, title: `Example from ${id}`, concept, sourceId: id, searchQuery, searchLanguage: 'en' })) }

@@ -123,6 +123,8 @@ export interface FeedbackExample {
   source: ExampleSource | null
   /** Only when `escalated` because of the AI itself. */
   reason: ExampleEscalationReason | null
+  /** `ready` only: the student asked the lecturer for an example anyway (the AI one did not help). */
+  lecturerRequestedAt: string | null
 }
 
 export interface PublicUser {
@@ -194,6 +196,8 @@ export interface FeedbackEvent {
   id: string
   userId: string
   type: FeedbackType
+  /** The deck `slideIndex` refers to (the one shown when it was sent); null without a deck. */
+  deckId: string | null
   slideIndex: number | null
   text: string | null
   answeredAt: string | null
@@ -219,6 +223,14 @@ export interface QuestionGroup {
 export interface ExampleState {
   eventId: string
   example: FeedbackExample | null
+}
+
+/** Response of `GET /api/lectures/:id/examples` (the requesting student's own examples for a slide). */
+export interface PreviousExamples {
+  deckId: string | null
+  slideIndex: number
+  /** Newest first. */
+  examples: ExampleState[]
 }
 
 /** Response of `POST /api/lectures/:id/feedback`. */

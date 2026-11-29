@@ -41,13 +41,8 @@ const note = computed(() => {
   return null
 })
 
-const slides = computed(() => {
-  const numbers = props.group.slides.map(s => s + 1)
-  if (!numbers.length) return null
-  return numbers.length === 1
-    ? t('feedback.questions.onSlide', { n: numbers[0]! })
-    : t('feedback.questions.onSlides', { list: numbers.join(', ') })
-})
+const { slideLabel, slidesLabel } = useSlideLabels()
+const slides = computed(() => slidesLabel(props.group.slides))
 </script>
 
 <template>
@@ -175,7 +170,7 @@ const slides = computed(() => {
             <span>
               {{ $d(new Date(question.createdAt), 'time') }}
               <template v-if="question.slideIndex !== null">
-                · {{ t('feedback.questions.onSlide', { n: question.slideIndex + 1 }) }}
+                · {{ slideLabel({ deckId: question.deckId, index: question.slideIndex }) }}
               </template>
             </span>
             <UButton

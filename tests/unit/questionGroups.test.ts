@@ -14,6 +14,7 @@ function question(text: string, partial: Partial<FeedbackEvent> = {}): FeedbackE
     id: `Q${String(n).padStart(3, '0')}`,
     userId: `u${n}`,
     type: 'question',
+    deckId: 'D1',
     slideIndex: 0,
     text,
     answeredAt: null,
@@ -103,7 +104,16 @@ describe('buildQuestionGroups', () => {
       question('b', { questionGroupId: 'G', slideIndex: 1 }),
       question('c', { questionGroupId: 'G', slideIndex: 4 }),
     ], {}, NOW)
-    expect(groups[0]!.slides).toEqual([1, 4])
+    expect(groups[0]!.slides).toEqual([{ deckId: 'D1', index: 1 }, { deckId: 'D1', index: 4 }])
+  })
+
+  it('keeps the same slide number of different decks apart', () => {
+    const groups = buildQuestionGroups([
+      question('a', { questionGroupId: 'G', deckId: 'D2', slideIndex: 2 }),
+      question('b', { questionGroupId: 'G', deckId: 'D1', slideIndex: 2 }),
+      question('c', { questionGroupId: 'G', deckId: 'D1', slideIndex: 2 }),
+    ], {}, NOW)
+    expect(groups[0]!.slides).toEqual([{ deckId: 'D1', index: 2 }, { deckId: 'D2', index: 2 }])
   })
 })
 

@@ -1,7 +1,7 @@
 import { and, eq, isNull } from 'drizzle-orm'
 import type { LectureState } from '../../shared/types/domain'
 import { topics } from '../../shared/types/realtime'
-import type { CourseRow, LectureRow } from '../database/schema'
+import type { CourseRow, DeckRow, LectureRow } from '../database/schema'
 
 export async function toLectureState(lecture: LectureRow, course: Pick<CourseRow, 'id' | 'title' | 'joinCode'>, isOwner: boolean): Promise<LectureState> {
   const [deck] = lecture.deckId
@@ -39,6 +39,30 @@ export async function markDeckUsed(deckId: string) {
   if (!result.affectedRows) return
   const [deck] = await db.select().from(schema.decks).where(eq(schema.decks.id, deckId))
   if (deck) publish(topics.courseDecks(deck.courseId), { type: 'deck.updated', courseId: deck.courseId, deck: toDeckInfo(deck) })
+}
+
+/**
+ * Shows `deck` (or none) in a live lecture and returns the slide to show: the slide the lecture was
+ * last on in that deck (it remembers the slide it leaves for the outgoing deck), otherwise 0.
+ */
+export async function switchLectureDeck(lecture: Pick<LectureRow, 'id'>, deck: Pick<DeckRow, 'id' | 'pageCount'> | null) {
+  const { lectures, lectureDeckSlides } = schema
+  return retryTransaction(async (tx) => {
+    // Locked and read again: a slide change may have landed since the access check.
+    const [current] = await tx.select({ deckId: lectures.deckId, currentSlide: lectures.currentSlide })
+      .from(lectures).where(eq(lectures.id, lecture.id)).for('update')
+    if (current?.deckId) {
+      await tx.insert(lectureDeckSlides).values({ lectureId: lecture.id, deckId: current.deckId, slideIndex: current.currentSlide })
+        .onDuplicateKeyUpdate({ set: { slideIndex: current.currentSlide } })
+    }
+    const [resumed] = deck
+      ? await tx.select({ slideIndex: lectureDeckSlides.slideIndex }).from(lectureDeckSlides)
+          .where(and(eq(lectureDeckSlides.lectureId, lecture.id), eq(lectureDeckSlides.deckId, deck.id))).limit(1)
+      : []
+    const index = deck && resumed ? clampSlide(resumed.slideIndex, deck.pageCount) : 0
+    await tx.update(lectures).set({ deckId: deck?.id ?? null, currentSlide: index }).where(eq(lectures.id, lecture.id))
+    return index
+  })
 }
 
 /**

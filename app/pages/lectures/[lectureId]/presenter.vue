@@ -37,6 +37,8 @@ const { data: decks, refresh: refreshDecks } = await useFetch<DeckInfo[]>(() => 
   immediate: !!courseId.value,
 })
 const pickerOpen = ref(false)
+// Feedback sent before a deck switch is labelled with its deck.
+provideSlideDecks(() => deck.value?.id ?? null, () => decks.value ?? [])
 
 /* ---------- Join code on the presentation screen ---------- */
 const joinCode = useJoinCodeOverlay(lectureId, 'presenter')

@@ -24,18 +24,44 @@ const referencedSlide = ref<number | null>(null)
 const deck = computed(() => lecture.value?.deck ?? null)
 // Only loaded once an earlier slide is picked, for its preview.
 const { doc } = usePdfDocument(() => (deck.value && referencedSlide.value !== null ? deckFileUrl(deck.value) : null))
-// A new deck starts at slide 0 again: an earlier slide of the old one means nothing there.
+// Slide numbers of the old deck mean nothing in a new one.
 watch(() => deck.value?.id, () => {
   referencedSlide.value = null
+  example.dismiss()
 })
 
-async function onSend(type: FeedbackSignal) {
-  const created = await sender.send(type, type === 'need_example' ? referencedSlide.value : null)
-  // "Need an example" starts a lookup (or goes to the lecturer): show its progress and result.
-  if (created && type === 'need_example') {
+/** Sends "Need an example" for `slideIndex` (null: the current slide) and shows its progress and result. */
+async function sendExampleRequest(slideIndex: number | null) {
+  const created = await sender.send('need_example', slideIndex)
+  if (created) {
     referencedSlide.value = null
     example.track(created.event)
   }
+}
+
+/**
+ * "Need an example": with no example of that slide on screen, the ones the student got before come
+ * back first (nothing is sent); otherwise, or if there are none, another one is requested.
+ */
+async function requestExample() {
+  const slideIndex = referencedSlide.value ?? lecture.value?.currentSlide ?? 0
+  if (!example.isShowing({ deckId: deck.value?.id ?? null, slideIndex }) && await example.showPrevious(referencedSlide.value)) {
+    referencedSlide.value = null
+    return
+  }
+  await sendExampleRequest(referencedSlide.value)
+}
+
+/** "Request another example" for the slide whose examples are shown. */
+async function requestAnotherExample() {
+  const shown = example.slide.value?.slideIndex ?? null
+  const current = lecture.value?.currentSlide ?? 0
+  await sendExampleRequest(shown !== null && shown < current ? shown : null)
+}
+
+async function onSend(type: FeedbackSignal) {
+  if (type === 'need_example') return requestExample()
+  await sender.send(type)
 }
 
 async function onAsk(text: string) {
@@ -107,10 +133,15 @@ async function onAsk(text: string) {
           @send="onSend"
           @ask="questionForm?.focus()"
         />
-        <FeedbackExampleCard
-          v-if="example.current.value"
-          :example="example.current.value.example"
+        <FeedbackExampleList
+          v-if="example.shown.value.length"
+          :examples="example.shown.value"
+          :cooldown="sender.cooldowns.value.need_example"
+          :sending="sender.sending.value.includes('need_example')"
+          :asking-lecturer="example.askingLecturer.value"
+          @another="requestAnotherExample"
           @dismiss="example.dismiss"
+          @ask-lecturer="example.askLecturer"
         />
         <UCard>
           <FeedbackQuestionForm

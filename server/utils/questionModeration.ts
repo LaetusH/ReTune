@@ -110,7 +110,8 @@ export async function moderateQuestion(eventId: string) {
     .from(feedbackEvents)
     .innerJoin(lectures, eq(lectures.id, feedbackEvents.lectureId))
     .innerJoin(courses, eq(courses.id, lectures.courseId))
-    .leftJoin(decks, eq(decks.id, lectures.deckId))
+    // The deck the question was asked on, not the one shown now.
+    .leftJoin(decks, eq(decks.id, feedbackEvents.deckId))
     .where(eq(feedbackEvents.id, eventId))
     .limit(1)
   if (!row || row.event.moderation !== 'pending' || !row.event.text) return

@@ -82,13 +82,27 @@ export interface QuestionGroupView {
   /** At least one question is unanswered. */
   open: boolean
   visibility: QuestionVisibility
-  /** 0-based, distinct, ascending. */
-  slides: number[]
+  /** Distinct slides (0-based `index` in the deck `deckId`), ordered by deck, then index. */
+  slides: SlideReference[]
   firstAskedAt: string
   /** When the group last got a question ("newest on top" among equally asked groups). */
   lastAskedAt: string
   /** Latest answer of an answered group; null while open. */
   answeredAt: string | null
+}
+
+/** A slide feedback refers to: `index` (0-based) of the deck `deckId` (null: none recorded). */
+export interface SlideReference {
+  deckId: string | null
+  index: number
+}
+
+function distinctSlides(events: readonly Pick<FeedbackEvent, 'deckId' | 'slideIndex'>[]): SlideReference[] {
+  const byKey = new Map<string, SlideReference>()
+  for (const { deckId, slideIndex } of events) {
+    if (slideIndex !== null) byKey.set(`${deckId ?? ''}:${slideIndex}`, { deckId, index: slideIndex })
+  }
+  return [...byKey.values()].sort((a, b) => (a.deckId ?? '').localeCompare(b.deckId ?? '') || a.index - b.index)
 }
 
 /**
@@ -123,7 +137,7 @@ export function buildQuestionGroups(
       students: new Set(members.map(q => q.userId)).size,
       open: !answered,
       visibility: questionVisibility(first, now),
-      slides: [...new Set(members.map(q => q.slideIndex).filter((s): s is number => s !== null))].sort((a, b) => a - b),
+      slides: distinctSlides(members),
       firstAskedAt: first.createdAt,
       lastAskedAt: members.at(-1)!.createdAt,
       answeredAt: answered ? members.map(q => q.answeredAt!).sort().at(-1)! : null,

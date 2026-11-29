@@ -1,9 +1,18 @@
 <script setup lang="ts">
 import type { FeedbackExample } from '#shared/types/domain'
 
-/** Student: the answer to "Need an example". `example` null = no lookup (example limit reached). */
-defineProps<{ example: FeedbackExample | null }>()
-const emit = defineEmits<{ dismiss: [] }>()
+/**
+ * Student: the answer to "Need an example". `example` null = no lookup (example limit reached);
+ * `earlier`: the student was given it before and sees it again.
+ */
+defineProps<{
+  example: FeedbackExample | null
+  earlier?: boolean
+  /** Offer "Ask my lecturer" on an AI example (hidden once the student asked for this slide). */
+  canAskLecturer?: boolean
+  askingLecturer?: boolean
+}>()
+const emit = defineEmits<{ dismiss: [], askLecturer: [] }>()
 const { t } = useI18n()
 </script>
 
@@ -30,13 +39,24 @@ const { t } = useI18n()
         </template>
 
         <template v-else-if="example?.status === 'ready' && example.text && example.source">
-          <UBadge
-            color="warning"
-            variant="subtle"
-            icon="i-lucide-sparkles"
-          >
-            {{ t('feedback.example.aiGenerated') }}
-          </UBadge>
+          <div class="flex flex-wrap gap-2">
+            <UBadge
+              color="warning"
+              variant="subtle"
+              icon="i-lucide-sparkles"
+            >
+              {{ t('feedback.example.aiGenerated') }}
+            </UBadge>
+            <UBadge
+              v-if="earlier"
+              color="neutral"
+              variant="subtle"
+              icon="i-lucide-history"
+              data-testid="example-earlier"
+            >
+              {{ t('feedback.example.earlier') }}
+            </UBadge>
+          </div>
           <!-- Model output: always plain text, never HTML. -->
           <h3
             v-if="example.title"
@@ -62,6 +82,26 @@ const { t } = useI18n()
           <p class="text-xs text-muted">
             {{ t('feedback.example.disclaimer') }}
           </p>
+          <p
+            v-if="example.lecturerRequestedAt"
+            class="flex items-center gap-1 text-sm font-medium text-warning"
+            data-testid="example-lecturer-asked"
+          >
+            <UIcon name="i-lucide-user-check" />
+            {{ t('feedback.example.lecturerAsked') }}
+          </p>
+          <UButton
+            v-else-if="canAskLecturer"
+            size="sm"
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-hand"
+            :loading="askingLecturer"
+            data-testid="example-ask-lecturer"
+            @click="emit('askLecturer')"
+          >
+            {{ t('feedback.example.askLecturer') }}
+          </UButton>
         </template>
 
         <template v-else-if="example?.status === 'escalated'">

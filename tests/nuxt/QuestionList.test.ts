@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { defineComponent, h } from 'vue'
+import type { PropType } from 'vue'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import type { FeedbackEvent, QuestionModeration } from '#shared/types/domain'
 import QuestionList from '~/components/feedback/QuestionList.vue'
+import { provideSlideDecks } from '~/composables/useSlideLabels'
 
 const NOW = Date.parse('2026-01-01T12:00:00.000Z')
 let n = 0
@@ -11,6 +14,7 @@ function question(text: string, moderation: QuestionModeration, partial: Partial
     id: `01ARZ3NDEKTSV4RRFFQ69G5F${String(n).padStart(2, '0')}`,
     userId: `u${n}`,
     type: 'question',
+    deckId: 'D1',
     slideIndex: 0,
     text,
     answeredAt: null,
@@ -190,5 +194,23 @@ describe('QuestionList', () => {
       expect(answered.find('p').text()).toBe('Answered summary')
       expect(answered.find('[data-testid="mark-answered"]').exists()).toBe(false)
     })
+  })
+
+  it('names the deck of slides from a deck shown before a switch', async () => {
+    const decks = [{ id: 'D1', title: 'Week 1' }, { id: 'D2', title: 'Week 2' }]
+    const Host = defineComponent({
+      props: { questions: { type: Array as PropType<FeedbackEvent[]>, required: true } },
+      setup(props) {
+        provideSlideDecks('D2', decks)
+        return () => h(QuestionList, { questions: props.questions, summaries: { G: null }, now: NOW })
+      },
+    })
+    const wrapper = await mountSuspended(Host, { props: { questions: [
+      question('Earlier deck', 'useful', { questionGroupId: 'G', deckId: 'D1', slideIndex: 2 }),
+      question('Same number, shown deck', 'useful', { questionGroupId: 'G', deckId: 'D2', slideIndex: 2 }),
+      question('Alone', 'useful', { deckId: 'D1', slideIndex: 0 }),
+    ] } })
+    expect(wrapper.find('[data-count="2"]').text()).toContain('slide 3 · Week 1, slide 3')
+    expect(wrapper.find('[data-count="1"]').text()).toContain('Week 1, slide 1')
   })
 })

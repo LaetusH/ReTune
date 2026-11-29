@@ -17,6 +17,7 @@ export function toFeedbackEvent(row: FeedbackEventRow): FeedbackEvent {
     id: row.id,
     userId: row.userId,
     type: row.type,
+    deckId: row.deckId,
     slideIndex: row.slideIndex,
     text: row.text,
     answeredAt: row.answeredAt?.toISOString() ?? null,

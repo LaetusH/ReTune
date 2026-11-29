@@ -1,5 +1,5 @@
-import { and, desc, eq, lt } from 'drizzle-orm'
-import type { ExampleEscalationReason, ExampleStatus, FeedbackExample } from '../../shared/types/domain'
+import { and, desc, eq, isNull, lt, ne, or } from 'drizzle-orm'
+import type { ExampleState, FeedbackExample } from '../../shared/types/domain'
 import { topics } from '../../shared/types/realtime'
 import type { FeedbackEventRow } from '../database/schema'
 import type { ExampleContext, ExampleOutcome } from './examples'
@@ -14,18 +14,58 @@ export const exampleLectureLimiter = createRateLimiter({ limit: 30, windowMs: 10
 /** A request still pending this long was lost (e.g. server restart) and is escalated. */
 export const EXAMPLE_STALE_MS = EXAMPLE_PIPELINE_BUDGET_MS + 30_000
 const COURSE_DECKS_MAX = 20
+/** Stored examples of a slide looked at when reusing one. */
+const STORED_EXAMPLES_MAX = 50
 
-/** Students on the same slide share one lookup: ready answers for 10 min, escalations for 2 min. */
+/**
+ * Students on the same slide share one running lookup; ready answers are also kept for 10 min (they
+ * are reused from the database anyway), "no example" outcomes for 2 min.
+ */
 const READY_TTL_MS = 10 * 60_000
 const ESCALATED_TTL_MS = 2 * 60_000
 const OUTCOME_CACHE_MAX = 200
 const outcomes = new Map<string, { expires: number, outcome: Promise<ExampleOutcome> }>()
 
-/** Example columns of a new need_example row; consumes the student's example budget. */
-export function initialExampleColumns(userId: string, lectureId: string): { exampleStatus: ExampleStatus | null, exampleReason: ExampleEscalationReason | null } {
+/**
+ * Example columns of a new need_example row. An example already found for this slide of the deck
+ * that the student has not been given yet is stored right away (no lookup, no budget used);
+ * otherwise a lookup is started (`pending`) and the student's example budget is consumed.
+ */
+export async function initialExampleColumns(userId: string, lectureId: string, deckId: string | null, slideIndex: number | null) {
+  const stored = deckId && slideIndex !== null ? await storedExamples(deckId, slideIndex, userId) : null
+  if (stored?.reusable) return columnsFor(stored.reusable)
   // Without AI there is nothing to try: the lecturer gets the request right away, the student is told why.
-  if (!aiEnabled()) return { exampleStatus: 'escalated', exampleReason: 'ai_unavailable' }
-  return { exampleStatus: exampleStudentLimiter.consume(`${userId}:${lectureId}`).ok ? 'pending' : null, exampleReason: null }
+  if (!aiEnabled()) return { exampleStatus: 'escalated' as const, exampleReason: 'ai_unavailable' as const }
+  return { exampleStatus: exampleStudentLimiter.consume(`${userId}:${lectureId}`).ok ? 'pending' as const : null, exampleReason: null }
+}
+
+/**
+ * The examples a student was given for a slide (`deckId` + `slideIndex`, any lecture; without a deck
+ * only this lecture), newest first and each text once, plus their lookups still running in this
+ * lecture: what "Need an example" shows again before another one is requested.
+ */
+export async function previousExamples(userId: string, lectureId: string, deckId: string | null, slideIndex: number): Promise<ExampleState[]> {
+  const { feedbackEvents } = schema
+  const rows = await useDb().select().from(feedbackEvents).where(and(
+    eq(feedbackEvents.userId, userId),
+    eq(feedbackEvents.type, 'need_example'),
+    eq(feedbackEvents.slideIndex, slideIndex),
+    deckId ? eq(feedbackEvents.deckId, deckId) : and(isNull(feedbackEvents.deckId), eq(feedbackEvents.lectureId, lectureId)),
+    or(
+      eq(feedbackEvents.exampleStatus, 'ready'),
+      and(eq(feedbackEvents.exampleStatus, 'pending'), eq(feedbackEvents.lectureId, lectureId)),
+    ),
+  )).orderBy(desc(feedbackEvents.createdAt), desc(feedbackEvents.id)).limit(STORED_EXAMPLES_MAX)
+  const texts = new Set<string>()
+  const states: ExampleState[] = []
+  for (const row of rows) {
+    if (row.exampleText) {
+      if (texts.has(row.exampleText)) continue
+      texts.add(row.exampleText)
+    }
+    states.push({ eventId: row.id, example: toFeedbackExample(row) })
+  }
+  return states
 }
 
 export function toFeedbackExample(row: FeedbackEventRow): FeedbackExample | null {
@@ -40,6 +80,7 @@ export function toFeedbackExample(row: FeedbackEventRow): FeedbackExample | null
     concept: row.exampleStatus === 'ready' ? row.exampleConcept : null,
     source,
     reason: row.exampleStatus === 'escalated' ? row.exampleReason : null,
+    lecturerRequestedAt: row.exampleStatus === 'ready' ? row.exampleLecturerRequestedAt?.toISOString() ?? null : null,
   }
 }
 
@@ -119,8 +160,41 @@ function defaultDeps(courseId: string) {
 }
 
 /**
+ * Ready examples already found for this slide of the deck (any lecture, newest first): the deck
+ * cannot change once a lecture used it, so they still fit. Also returns the texts this student
+ * was given for that slide, which they evidently did not help.
+ */
+async function storedExamples(deckId: string, slideIndex: number, userId: string, eventId?: string) {
+  const { feedbackEvents } = schema
+  const rows = await useDb().select().from(feedbackEvents).where(and(
+    eq(feedbackEvents.deckId, deckId),
+    eq(feedbackEvents.slideIndex, slideIndex),
+    eq(feedbackEvents.type, 'need_example'),
+    eq(feedbackEvents.exampleStatus, 'ready'),
+    eventId ? ne(feedbackEvents.id, eventId) : undefined,
+  )).orderBy(desc(feedbackEvents.createdAt)).limit(STORED_EXAMPLES_MAX)
+  const seen = new Set(rows.filter(r => r.userId === userId).map(r => r.exampleText ?? ''))
+  const fresh = rows.find(r => r.exampleText && !seen.has(r.exampleText))
+  return { reusable: fresh ? toStoredOutcome(fresh) : null, seen: [...seen].filter(Boolean) }
+}
+
+function toStoredOutcome(row: FeedbackEventRow): ExampleOutcome | null {
+  if (!row.exampleText || !row.exampleSourceKind || !row.exampleSourceTitle) return null
+  return {
+    status: 'ready',
+    text: row.exampleText,
+    title: row.exampleTitle,
+    concept: row.exampleConcept,
+    source: { kind: row.exampleSourceKind, title: row.exampleSourceTitle, slide: row.exampleSourceSlide, url: row.exampleSourceUrl },
+    attempts: [],
+  }
+}
+
+/**
  * Looks for an example for a pending need_example row and stores the result (`ready` or
- * `escalated`). Never throws: on any failure the request is escalated to the lecturer.
+ * `escalated`). An example already found for the same deck slide is reused without asking the
+ * AI, unless this student was given it before: then a different one is generated.
+ * Never throws: on any failure the request is escalated to the lecturer.
  */
 export async function resolveExampleRequest(eventId: string) {
   const { feedbackEvents, lectures, courses, decks } = schema
@@ -129,18 +203,29 @@ export async function resolveExampleRequest(eventId: string) {
     .from(feedbackEvents)
     .innerJoin(lectures, eq(lectures.id, feedbackEvents.lectureId))
     .innerJoin(courses, eq(courses.id, lectures.courseId))
-    .leftJoin(decks, eq(decks.id, lectures.deckId))
+    // The deck the request was sent on, not the one shown now.
+    .leftJoin(decks, eq(decks.id, feedbackEvents.deckId))
     .where(eq(feedbackEvents.id, eventId))
     .limit(1)
   if (!row || row.event.exampleStatus !== 'pending') return
   const lectureId = row.lecture.id
+  const slideIndex = row.event.slideIndex
 
   let outcome: ExampleOutcome
   try {
-    const key = `${lectureId}:${row.deck?.id ?? '-'}:${row.event.slideIndex ?? '-'}`
+    const stored = row.deck && slideIndex !== null
+      ? await storedExamples(row.deck.id, slideIndex, row.event.userId, eventId)
+      : { reusable: null, seen: [] }
+    // Same slide, same lookup: keyed by deck (shared across lectures), else by lecture.
+    const key = `${row.deck ? `deck:${row.deck.id}:${row.deck.revision}` : `lecture:${lectureId}`}:${slideIndex ?? '-'}`
     const cached = outcomes.get(key)
-    if (cached && cached.expires > Date.now()) {
-      outcome = await cached.outcome
+    const cachedOutcome = cached && cached.expires > Date.now() ? await cached.outcome : null
+    if (stored.reusable) {
+      outcome = stored.reusable
+    }
+    // A cached example this student already got does not help them: look for another one.
+    else if (cachedOutcome && !(cachedOutcome.status === 'ready' && stored.seen.includes(cachedOutcome.text))) {
+      outcome = cachedOutcome
     }
     else if (!exampleLectureLimiter.consume(lectureId).ok) {
       outcome = ESCALATED
@@ -156,8 +241,9 @@ export async function resolveExampleRequest(eventId: string) {
           topicSummary: row.deck.topicSummary,
           topicKeywords: toDeckTopic(row.deck).keywords,
         },
-        slideIndex: row.event.slideIndex,
+        slideIndex,
         currentPages: row.deck ? await deckSlideTexts(row.deck) : null,
+        avoid: stored.seen,
       }
       const running = runExamplePipeline(context, defaultDeps(row.lecture.courseId))
       outcomes.set(key, { expires: Date.now() + EXAMPLE_PIPELINE_BUDGET_MS, outcome: running })

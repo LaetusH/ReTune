@@ -1,0 +1,1 @@
+ALTER TABLE `feedback_events` ADD `example_lecturer_requested_at` datetime(3);

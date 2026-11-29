@@ -256,13 +256,21 @@
       "window": "Last 2 minutes",
       "noPace": "No pace feedback in the last 2 minutes",
       "active": "No active students | {n} active student | {n} active students",
-      "activeOfEnrolled": "{active} of {enrolled} students active"
+      "activeOfEnrolled": "{active} of {enrolled} students active",
+      "exampleStudents": "No student in the last 2 minutes | {n} student in the last 2 minutes | {n} students in the last 2 minutes",
+      "exampleRequests": "{n} request | {n} requests",
+      "exampleAi": "{n} got an AI example",
+      "exampleLecturer": "{n} waiting for you",
+      "examplePending": "{n} being looked up",
+      "exampleTotal": "No requests in this lecture yet | {n} request in this lecture | {n} requests in this lecture"
     },
     "questions": {
       "title": "Questions",
       "empty": "No questions yet.",
       "onSlide": "slide {n}",
       "onSlides": "slides {list}",
+      "onDeckSlide": "{deck}, slide {n}",
+      "onDeckSlides": "{deck}, slides {list}",
       "askedBy": "Asked by {n} student | Asked by {n} students",
       "similar": "{n} similar question | {n} similar questions",
       "summarised": "AI summary",
@@ -315,6 +323,11 @@
       "passedOnText": "We could not find a well-supported example in the slides or reliable sources.",
       "limited": "Your signal was sent. You have already asked for several examples, so no new one is looked up for a few minutes.",
       "dismiss": "Close",
+      "earlier": "Shown to you before",
+      "askLecturer": "Still unclear? Ask my lecturer for an example",
+      "lecturerAsked": "Your lecturer was asked for an example.",
+      "another": "Request another example",
+      "anotherIn": "Request another example ({seconds} s)",
       "reasons": {
         "ai_unavailable": "Examples cannot be generated: no AI service is configured on the server.",
         "ai_failed": "Examples cannot be generated right now: the AI service did not respond."
@@ -322,7 +335,11 @@
     },
     "examples": {
       "title": "Example requests",
-      "requested": "A student needs an example – no well-supported one was found automatically. | {n} students need an example – no well-supported one was found automatically.",
+      "hint": "Students who need an example from you, per slide: no well-supported AI example was found, or the AI example did not help them.",
+      "students": "{n} student | {n} students",
+      "afterAi": "{n} after AI example",
+      "noSlide": "No slide",
+      "aiExampleShown": "AI example they got: {title}",
       "generated": "AI examples shown to students ({n})",
       "shown": "Shown to {n} student | Shown to {n} students",
       "reasons": {

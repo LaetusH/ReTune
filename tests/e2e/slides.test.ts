@@ -144,6 +144,38 @@ describe('slides', async () => {
     expect(cleared.body.deck).toBeNull()
   })
 
+  it('switching back to a deck resumes on the slide it was left on', async () => {
+    const { owner, course, deck, lecture } = await presenting(6)
+    await owner.put(`/api/lectures/${lecture.id}/slide`, { index: 4 })
+    const other = (await upload(owner, course.id, await makePdf(3))).body
+    expect((await owner.patch(`/api/lectures/${lecture.id}`, { deckId: other.id })).body.currentSlide).toBe(0)
+    await owner.put(`/api/lectures/${lecture.id}/slide`, { index: 2 })
+
+    expect((await owner.patch(`/api/lectures/${lecture.id}`, { deckId: deck.id })).body).toMatchObject({ currentSlide: 4, deck: { id: deck.id } })
+    expect((await owner.get(`/api/lectures/${lecture.id}`)).body.currentSlide).toBe(4)
+    // Via "no deck" too, and for the second deck.
+    await owner.patch(`/api/lectures/${lecture.id}`, { deckId: null })
+    expect((await owner.patch(`/api/lectures/${lecture.id}`, { deckId: other.id })).body.currentSlide).toBe(2)
+    // A new lecture starts every deck at slide 0.
+    await owner.post(`/api/lectures/${lecture.id}/end`)
+    const next = (await owner.post(`/api/courses/${course.id}/lectures`, { deckId: other.id })).body
+    expect((await owner.patch(`/api/lectures/${next.id}`, { deckId: deck.id })).body.currentSlide).toBe(0)
+  })
+
+  it('feedback remembers its deck, so slide numbers stay apart after a deck switch', async () => {
+    const { owner, student, course, deck, lecture } = await presenting(6)
+    await owner.put(`/api/lectures/${lecture.id}/slide`, { index: 3 })
+    const before = (await student.post(`/api/lectures/${lecture.id}/feedback`, { type: 'question', text: 'Why is that?' })).body.event
+    const other = (await upload(owner, course.id, await makePdf(6))).body
+    await owner.patch(`/api/lectures/${lecture.id}`, { deckId: other.id })
+    await owner.put(`/api/lectures/${lecture.id}/slide`, { index: 3 })
+    const after = (await student.post(`/api/lectures/${lecture.id}/feedback`, { type: 'too_fast' })).body.event
+    expect(before).toMatchObject({ deckId: deck.id, slideIndex: 3 })
+    expect(after).toMatchObject({ deckId: other.id, slideIndex: 3 })
+    const listed = (await owner.get(`/api/lectures/${lecture.id}/feedback`)).body.events
+    expect(listed.map((e: { deckId: string }) => e.deckId)).toEqual([deck.id, other.id])
+  })
+
   it('cannot select a deck from another course', async () => {
     const { owner, lecture } = await presenting()
     const otherCourse = (await owner.post('/api/courses', { title: 'Other' })).body
