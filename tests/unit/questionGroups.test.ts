@@ -58,11 +58,12 @@ describe('buildQuestionGroups', () => {
     const pending = question('Checking', { moderation: 'pending', createdAt: ago(1000) })
     const groups = buildQuestionGroups([a2, single, a1, pending], { G1: 'What is a monad?', G2: 'ignored for a single question' }, NOW)
 
-    expect(groups.map(g => g.key)).toEqual(['G1', 'G2', pending.id])
+    // Equally asked: the newest on top.
+    expect(groups.map(g => g.key)).toEqual(['G1', pending.id, 'G2'])
     expect(groups[0]).toMatchObject({ text: 'What is a monad?', summarised: true, students: 2, open: true })
     expect(groups[0]!.questions.map(q => q.id)).toEqual([a1.id, a2.id])
-    expect(groups[1]).toMatchObject({ text: 'Why is the sky blue?', summarised: false, students: 1 })
-    expect(groups[2]).toMatchObject({ visibility: 'pending', groupId: null })
+    expect(groups[2]).toMatchObject({ text: 'Why is the sky blue?', summarised: false, students: 1 })
+    expect(groups[1]).toMatchObject({ visibility: 'pending', groupId: null })
   })
 
   it('falls back to the first question without a summary', () => {
@@ -70,7 +71,7 @@ describe('buildQuestionGroups', () => {
     expect(groups[0]).toMatchObject({ text: 'First', summarised: false })
   })
 
-  it('orders open groups by distinct students, then by age; answered groups last', () => {
+  it('orders open groups by distinct students, then newest first; answered groups last', () => {
     const old = question('Old single', { questionGroupId: 'A', createdAt: ago(600_000) })
     const sameStudent = [question('x', { questionGroupId: 'B', userId: 's' }), question('x again', { questionGroupId: 'B', userId: 's' })]
     const popular = [question('p1', { questionGroupId: 'C' }), question('p2', { questionGroupId: 'C' }), question('p3', { questionGroupId: 'C' })]

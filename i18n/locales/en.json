@@ -266,6 +266,7 @@
       "splitHint": "Move this question out of the group",
       "markAnswered": "Mark answered",
       "answered": "Answered",
+      "answeredCount": "Answered ({n})",
       "showAll": "Show all ({n} hidden)",
       "hideFiltered": "Hide filtered",
       "checking": "Checking…",

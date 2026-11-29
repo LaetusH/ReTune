@@ -85,11 +85,15 @@ export interface QuestionGroupView {
   /** 0-based, distinct, ascending. */
   slides: number[]
   firstAskedAt: string
+  /** When the group last got a question ("newest on top" among equally asked groups). */
+  lastAskedAt: string
+  /** Latest answer of an answered group; null while open. */
+  answeredAt: string | null
 }
 
 /**
  * Groups questions by `questionGroupId` and orders them for the lecturer: open groups first, then by
- * number of students asking (most first), then oldest first.
+ * number of students asking (most first), then newest first (by the group's latest question).
  */
 export function buildQuestionGroups(
   questions: readonly FeedbackEvent[],
@@ -108,6 +112,7 @@ export function buildQuestionGroups(
   for (const [key, members] of byKey) {
     members.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
     const first = members[0]!
+    const answered = members.every(q => q.answeredAt)
     const summary = first.questionGroupId && members.length > 1 ? summaries[first.questionGroupId] ?? null : null
     views.push({
       key,
@@ -116,10 +121,12 @@ export function buildQuestionGroups(
       text: summary ?? first.text ?? '',
       summarised: summary !== null,
       students: new Set(members.map(q => q.userId)).size,
-      open: members.some(q => !q.answeredAt),
+      open: !answered,
       visibility: questionVisibility(first, now),
       slides: [...new Set(members.map(q => q.slideIndex).filter((s): s is number => s !== null))].sort((a, b) => a - b),
       firstAskedAt: first.createdAt,
+      lastAskedAt: members.at(-1)!.createdAt,
+      answeredAt: answered ? members.map(q => q.answeredAt!).sort().at(-1)! : null,
     })
   }
 
@@ -127,6 +134,6 @@ export function buildQuestionGroups(
     if (a.open !== b.open) return a.open ? -1 : 1
     return b.students - a.students
       || b.questions.length - a.questions.length
-      || a.firstAskedAt.localeCompare(b.firstAskedAt)
+      || b.lastAskedAt.localeCompare(a.lastAskedAt)
   })
 }
