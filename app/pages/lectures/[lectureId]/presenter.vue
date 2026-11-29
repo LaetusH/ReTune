@@ -118,14 +118,16 @@ async function onEnded() {
                     name="i-lucide-clock"
                     class="size-3.5"
                   />
+                  <!-- The clock moves on between the server render and hydration. -->
                   <span
                     :aria-label="t('presenter.elapsed')"
                     data-testid="lecture-timer"
+                    data-allow-mismatch="text"
                   >{{ elapsed }}</span>
                 </span>
               </div>
             </div>
-            <div class="flex shrink-0 flex-wrap items-center gap-2">
+            <div class="flex max-w-full flex-wrap items-center gap-2">
               <UFieldGroup v-if="isLive && lecture.course.joinCode">
                 <UButton
                   :icon="joinCode.visible.value ? 'i-lucide-eye' : 'i-lucide-eye-off'"

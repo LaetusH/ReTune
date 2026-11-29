@@ -10,6 +10,9 @@ let users = 0
  * from `/api/me`'s `serverTime`, ticking every second while in use.
  */
 export function useServerClock() {
+  // The module-level `now` never ticks on the server (and is shared by all requests): render with the
+  // time of this request instead of the time the server started.
+  if (import.meta.server) return { now: readonly(ref(Date.now())), offset: readonly(offset) }
   if (import.meta.client) {
     users++
     if (!ticker) {
