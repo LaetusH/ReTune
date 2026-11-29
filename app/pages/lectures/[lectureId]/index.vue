@@ -29,6 +29,11 @@ watch(() => deck.value?.id, () => {
   referencedSlide.value = null
   example.dismiss()
 })
+// The presenter went back to (or before) the chosen slide: it is no longer an earlier one. The picker
+// does this itself, but it is not shown on the first slide, so a jump back to slide 1 must reset it here.
+watch(() => lecture.value?.currentSlide, (current) => {
+  if (referencedSlide.value !== null && (current === undefined || referencedSlide.value >= current)) referencedSlide.value = null
+})
 
 /** Sends "Need an example" for `slideIndex` (null: the current slide) and shows its progress and result. */
 async function sendExampleRequest(slideIndex: number | null) {
