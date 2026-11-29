@@ -5,8 +5,15 @@ import { QUESTION_CATEGORIES } from '../../shared/types/domain'
 import { topics } from '../../shared/types/realtime'
 
 export const MODERATION_REASON_MAX = 120
-/** Well below the client's `MODERATION_PENDING_MAX_MS`, so the server always decides first. */
+/** Per attempt; both attempts stay below the client's `MODERATION_PENDING_MAX_MS` (30 s), so the server decides first. */
 const MODERATION_TIMEOUT_MS = 10_000
+const MODERATION_ATTEMPTS = 2
+/**
+ * The reply is ~30 tokens, but reasoning models (e.g. Claude Haiku) sometimes think first and spend
+ * hidden tokens from the same budget: with 100 the reply was cut off and the question fell back to
+ * `useful`. Only used tokens are billed, so the cap costs nothing.
+ */
+const MODERATION_MAX_TOKENS = 1_000
 
 export const QUESTION_MODERATION_SYSTEM_PROMPT = `You moderate questions that students send anonymously to the lecturer during a live university lecture.
 Decide whether the lecturer should see the question now. Categories:
@@ -65,25 +72,30 @@ export interface ModerationResult {
 
 const FALLBACK: ModerationResult = { moderation: 'useful', moderationReason: null, moderationSource: 'fallback' }
 
-/** Never throws: without AI, or when it fails, the question counts as useful. */
+/**
+ * Never throws: without AI, or when it fails twice, the question counts as useful (fail open: a real
+ * question must not get lost). One retry, because a failure shows junk as an important question.
+ */
 export async function classifyQuestion(context: ModerationContext): Promise<ModerationResult> {
   if (!aiEnabled()) return FALLBACK
-  try {
-    const reply = await completeJson({
-      name: 'question_moderation',
-      system: QUESTION_MODERATION_SYSTEM_PROMPT,
-      user: buildQuestionModerationPrompt(context),
-      jsonSchema: questionModerationJsonSchema,
-      schema: questionModerationReplySchema,
-      maxTokens: 100,
-      timeoutMs: MODERATION_TIMEOUT_MS,
-    })
-    return { moderation: reply.category, moderationReason: reply.reason, moderationSource: 'ai' }
+  for (let attempt = 1; attempt <= MODERATION_ATTEMPTS; attempt++) {
+    try {
+      const reply = await completeJson({
+        name: 'question_moderation',
+        system: QUESTION_MODERATION_SYSTEM_PROMPT,
+        user: buildQuestionModerationPrompt(context),
+        jsonSchema: questionModerationJsonSchema,
+        schema: questionModerationReplySchema,
+        maxTokens: MODERATION_MAX_TOKENS,
+        timeoutMs: MODERATION_TIMEOUT_MS,
+      })
+      return { moderation: reply.category, moderationReason: reply.reason, moderationSource: 'ai' }
+    }
+    catch (error) {
+      console.warn(`[moderation] classification failed (attempt ${attempt}/${MODERATION_ATTEMPTS}): ${(error as Error).message}`)
+    }
   }
-  catch (error) {
-    console.warn(`[moderation] classification failed: ${(error as Error).message}`)
-    return FALLBACK
-  }
+  return FALLBACK
 }
 
 /**
@@ -120,4 +132,6 @@ export async function moderateQuestion(eventId: string) {
     .where(and(eq(feedbackEvents.id, eventId), eq(feedbackEvents.moderation, 'pending')))
   if (!update.affectedRows) return
   publish(topics.lectureFeedback(row.lecture.id), { type: 'question.moderated', lectureId: row.lecture.id, eventId, ...result })
+  // Similar questions are shown to the lecturer as one.
+  await assignQuestionGroup(eventId)
 }

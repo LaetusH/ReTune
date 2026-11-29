@@ -3,7 +3,7 @@ import { setupE2e } from '../setup/e2e'
 import { resetDb } from '../setup/database'
 import { upload, world } from '../fixtures/decks'
 import { makePdf } from '../fixtures/makePdf'
-import { clearMockRequests, MOCK_FAIL, MOCK_SLOW, MOCK_SLOW_MS, mockRequests } from '../fixtures/openRouterMock'
+import { clearMockRequests, MOCK_CUTOFF_ONCE, MOCK_FAIL, MOCK_SLOW, MOCK_SLOW_MS, mockRequests } from '../fixtures/openRouterMock'
 import type { WsClient } from '../fixtures/ws'
 import { wsClient } from '../fixtures/ws'
 import { topics } from '../../shared/types/realtime'
@@ -76,10 +76,21 @@ describe('question moderation', async () => {
     expect(prompt).toContain('<question>Why do we need shadow rays?</question>')
   })
 
-  it('falls back to useful when the AI fails', async () => {
+  it('falls back to useful when the AI fails twice', async () => {
     const { ws, ask } = await presenting()
     const q = await ask(`${MOCK_FAIL} what?`)
     expect(await ws.waitFor('question.moderated')).toMatchObject({ eventId: q.id, moderation: 'useful', moderationSource: 'fallback' })
+    expect((await mockRequests(mockUrl)).filter(r => r.response_format?.json_schema?.name === 'question_moderation')).toHaveLength(2)
+  })
+
+  it('retries a reply cut off by the token limit instead of showing the question as useful', async () => {
+    const { ws, ask } = await presenting()
+    const q = await ask(`lol meme ${MOCK_CUTOFF_ONCE}`)
+    expect(await ws.waitFor('question.moderated')).toMatchObject({ eventId: q.id, moderation: 'spam', moderationSource: 'ai' })
+    const requests = (await mockRequests(mockUrl)).filter(r => r.response_format?.json_schema?.name === 'question_moderation')
+    expect(requests).toHaveLength(2)
+    // Room for hidden reasoning tokens.
+    expect(requests[0]!.max_tokens).toBeGreaterThanOrEqual(1000)
   })
 
   it('the lecturer overrides in both directions; an override while pending wins', async () => {

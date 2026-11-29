@@ -97,6 +97,7 @@ describe('ExampleRequests', () => {
       moderationReason: null,
       moderationSource: null,
       example,
+      questionGroupId: null,
       createdAt: new Date(NOW - 1000 * n).toISOString(),
       ...partial,
     }

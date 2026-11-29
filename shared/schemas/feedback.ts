@@ -28,10 +28,14 @@ export interface QuestionFormInput {
   text: string
 }
 
-/** Lecturer: mark answered and/or override the moderation category. */
+/**
+ * Lecturer: mark answered and/or override the moderation category. `wholeGroup`: apply it to every
+ * question of the question's group (without it, a moderation change takes the question out of its group).
+ */
 export const updateQuestionSchema = z.object({
   answered: z.literal(true).optional(),
   moderation: z.enum(QUESTION_CATEGORIES).optional(),
+  wholeGroup: z.boolean().optional(),
 }).refine(v => v.answered !== undefined || v.moderation !== undefined, { error: 'validation.invalid' })
 
 export const questionParamsSchema = z.object({ id: idSchema, eventId: idSchema })

@@ -119,6 +119,20 @@ export const lectures = mysqlTable('lectures', {
   index('lectures_course_status_idx').on(t.courseId, t.status),
 ])
 
+/**
+ * Similar questions of a lecture, shown to the lecturer as one summarised question.
+ * Every on-topic or administrative question gets a group (possibly of one), see `server/utils/questionGroups.ts`.
+ */
+export const questionGroups = mysqlTable('question_groups', {
+  id: id(),
+  lectureId: ref('lecture_id').notNull().references(() => lectures.id, { onDelete: 'cascade' }),
+  /** AI summary of all its questions; null: show the first question's text. */
+  summary: varchar('summary', { length: 300 }),
+  createdAt: createdAt(),
+}, t => [
+  index('question_groups_lecture_idx').on(t.lectureId),
+])
+
 export const feedbackEvents = mysqlTable('feedback_events', {
   id: id(),
   lectureId: ref('lecture_id').notNull().references(() => lectures.id, { onDelete: 'cascade' }),
@@ -143,6 +157,8 @@ export const feedbackEvents = mysqlTable('feedback_events', {
   exampleSourceSlide: int('example_source_slide'),
   exampleSourceUrl: varchar('example_source_url', { length: 1000 }),
   exampleReason: mysqlEnum('example_reason', EXAMPLE_ESCALATION_REASONS),
+  /** Questions only: the group of similar questions it belongs to (set after moderation). */
+  questionGroupId: ref('question_group_id').references(() => questionGroups.id, { onDelete: 'set null' }),
   createdAt: createdAt(),
 }, t => [
   index('feedback_lecture_created_idx').on(t.lectureId, t.createdAt),
@@ -154,3 +170,4 @@ export type DeckRow = typeof decks.$inferSelect
 export type DeckIssueRow = typeof deckIssues.$inferSelect
 export type LectureRow = typeof lectures.$inferSelect
 export type FeedbackEventRow = typeof feedbackEvents.$inferSelect
+export type QuestionGroupRow = typeof questionGroups.$inferSelect

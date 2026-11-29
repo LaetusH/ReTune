@@ -201,10 +201,12 @@ async function onEnded() {
             <FeedbackPanel
               :aggregate="feedback.aggregate.value"
               :questions="feedback.questions.value"
+              :summaries="feedback.groupSummaries.value"
               :examples="feedback.examples.value"
               :now="feedback.now.value"
               @answer="feedback.markAnswered"
               @moderate="feedback.setModeration"
+              @split="feedback.splitQuestion"
             />
           </UCard>
         </div>
@@ -245,10 +247,12 @@ async function onEnded() {
           <FeedbackPanel
             :aggregate="feedback.aggregate.value"
             :questions="feedback.questions.value"
+            :summaries="feedback.groupSummaries.value"
             :examples="feedback.examples.value"
             :now="feedback.now.value"
             @answer="feedback.markAnswered"
             @moderate="feedback.setModeration"
+            @split="feedback.splitQuestion"
           />
         </UCard>
       </div>

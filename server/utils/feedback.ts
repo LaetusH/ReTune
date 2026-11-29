@@ -24,6 +24,7 @@ export function toFeedbackEvent(row: FeedbackEventRow): FeedbackEvent {
     moderationReason: row.moderationReason,
     moderationSource: row.moderationSource,
     example: toFeedbackExample(row),
+    questionGroupId: row.questionGroupId,
     createdAt: row.createdAt.toISOString(),
   }
 }

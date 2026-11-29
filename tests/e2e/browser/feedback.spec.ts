@@ -117,3 +117,38 @@ test('spam questions are hidden until "Show all"; administrative ones get their 
   await expect(questions.filter({ hasText: 'lol meme' })).toContainText('Moved by you')
   await expect(lecturer.getByTestId('toggle-filtered')).toHaveCount(0)
 })
+
+test('similar questions show as one summary; the originals open with a click and can be split out', async ({ browser }) => {
+  const lecturer = await enterAs(browser, uniqueName('lec'), 'lecturer')
+  const code = await createCourse(lecturer, 'Grouped')
+  await lecturer.getByRole('button', { name: 'Start lecture' }).click()
+  await expect(lecturer).toHaveURL(/\/presenter$/)
+
+  const texts = ['What is an eigenvector?', 'eigenvector definition please', 'Why is the determinant zero?']
+  for (const [i, text] of texts.entries()) {
+    const student = await enterAs(browser, uniqueName(`stu${i}`), 'student')
+    await student.getByLabel('Join code').fill(code)
+    await student.getByRole('button', { name: 'Join', exact: true }).click()
+    await student.getByRole('link', { name: 'Join live lecture' }).click()
+    await student.getByLabel('Your question').fill(text)
+    await student.getByRole('button', { name: 'Send question' }).click()
+    await expect(student.getByLabel('Your question')).toHaveValue('')
+  }
+
+  // The mock groups questions sharing a long word and writes "Summary of n questions about <word>".
+  const questions = lecturer.getByTestId('question')
+  await expect(questions).toHaveCount(2)
+  const group = questions.first()
+  await expect(group).toContainText('Summary of 2 questions about eigenvector')
+  await expect(group.getByTestId('question-students')).toHaveText('Asked by 2 students')
+  await expect(lecturer.getByTestId('original-question')).toHaveCount(0)
+
+  await group.getByTestId('toggle-originals').click()
+  const originals = group.getByTestId('original-question')
+  await expect(originals).toHaveText([/What is an eigenvector\?/, /eigenvector definition please/])
+
+  // "Doesn't belong here": three single questions again.
+  await originals.nth(1).getByTestId('split-question').click()
+  await expect(questions).toHaveCount(3)
+  await expect(questions.getByTestId('toggle-originals')).toHaveCount(0)
+})

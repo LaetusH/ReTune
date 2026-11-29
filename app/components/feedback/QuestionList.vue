@@ -1,38 +1,29 @@
 <script setup lang="ts">
 import type { FeedbackEvent, QuestionCategory } from '#shared/types/domain'
 import type { QuestionVisibility } from '#shared/utils/questionModeration'
-import { questionVisibility } from '#shared/utils/questionModeration'
+import type { QuestionGroupView } from '#shared/utils/questionGroups'
+import { buildQuestionGroups } from '#shared/utils/questionGroups'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   questions: FeedbackEvent[]
+  /** Summaries of the question groups by id (similar questions are shown as one). */
+  summaries?: Record<string, string | null>
   /** Server-aligned ms: pending questions are shown after a timeout. */
   now: number
-}>()
+}>(), { summaries: () => ({}) })
 const emit = defineEmits<{
   answer: [eventId: string]
   moderate: [eventId: string, category: QuestionCategory]
+  split: [eventId: string]
 }>()
 
 const { t } = useI18n()
 const showAll = ref(false)
 
-/** Open questions first (oldest first), answered ones after. */
-function byOpenThenAge(a: FeedbackEvent, b: FeedbackEvent) {
-  if (!a.answeredAt !== !b.answeredAt) return a.answeredAt ? 1 : -1
-  return a.createdAt.localeCompare(b.createdAt)
-}
-
-interface Item {
-  question: FeedbackEvent
-  visibility: QuestionVisibility
-}
-
+/** Open groups first, most students first; see `buildQuestionGroups`. */
 const groups = computed(() => {
-  const result: Record<QuestionVisibility, Item[]> = { visible: [], administrative: [], pending: [], low_value: [], spam: [] }
-  for (const question of [...props.questions].sort(byOpenThenAge)) {
-    const visibility = questionVisibility(question, props.now)
-    result[visibility].push({ question, visibility })
-  }
+  const result: Record<QuestionVisibility, QuestionGroupView[]> = { visible: [], administrative: [], pending: [], low_value: [], spam: [] }
+  for (const group of buildQuestionGroups(props.questions, props.summaries, props.now)) result[group.visibility].push(group)
   return result
 })
 
@@ -85,13 +76,13 @@ const hasAdministrative = computed(() => groups.value.administrative.length > 0)
       class="space-y-2"
       data-testid="questions-on-topic"
     >
-      <FeedbackQuestionItem
-        v-for="item in main"
-        :key="item.question.id"
-        :question="item.question"
-        :visibility="item.visibility"
+      <FeedbackQuestionGroup
+        v-for="group in main"
+        :key="group.key"
+        :group="group"
         @answer="emit('answer', $event)"
         @moderate="(id, category) => emit('moderate', id, category)"
+        @split="emit('split', $event)"
       />
     </ul>
     <section
@@ -105,13 +96,13 @@ const hasAdministrative = computed(() => groups.value.administrative.length > 0)
         {{ t(`feedback.questions.categories.${section.category}`) }} ({{ section.items.length }})
       </h4>
       <ul class="space-y-2">
-        <FeedbackQuestionItem
-          v-for="item in section.items"
-          :key="item.question.id"
-          :question="item.question"
-          :visibility="item.visibility"
+        <FeedbackQuestionGroup
+          v-for="group in section.items"
+          :key="group.key"
+          :group="group"
           @answer="emit('answer', $event)"
           @moderate="(id, category) => emit('moderate', id, category)"
+          @split="emit('split', $event)"
         />
       </ul>
     </section>

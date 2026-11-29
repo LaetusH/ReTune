@@ -52,6 +52,12 @@ export default defineEventHandler(async (event): Promise<FeedbackCreated> => {
       console.error(`[moderation] ${(error as Error).message}`)
     }))
   }
+  else if (isQuestion) {
+    // Without AI the question is useful right away; near-identical ones are grouped by their words.
+    event.waitUntil(assignQuestionGroup(eventId).catch((error) => {
+      console.error(`[question groups] ${(error as Error).message}`)
+    }))
+  }
   if (example?.exampleStatus === 'pending') {
     event.waitUntil(resolveExampleRequest(eventId).catch((error) => {
       console.error(`[examples] ${(error as Error).message}`)

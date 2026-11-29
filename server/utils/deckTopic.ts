@@ -76,7 +76,8 @@ export async function analyseDeckTopic(pdf: Uint8Array, context: { courseTitle: 
       user: buildDeckTopicPrompt({ ...context, pages }),
       jsonSchema: deckTopicJsonSchema,
       schema: deckTopicReplySchema,
-      maxTokens: 600,
+      // Reasoning models spend hidden tokens from this budget too.
+      maxTokens: 1_500,
       timeoutMs: 30_000,
     })
     return { topicStatus: 'ready', topicSummary: reply.summary, topicKeywords: reply.keywords.join('\n') || null }

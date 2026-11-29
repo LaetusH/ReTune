@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net'
 export interface MockChatRequest {
   authorization: string | undefined
   model: string
+  max_tokens?: number
   messages: Array<{ role: string, content: string }>
   response_format?: { type: string, json_schema?: { name: string } }
 }
@@ -12,6 +13,12 @@ export interface MockChatRequest {
 /** Markers in the prompt that make the mock misbehave. */
 export const MOCK_FAIL = 'MOCK_FAIL'
 export const MOCK_GARBAGE = 'MOCK_GARBAGE'
+/**
+ * The first request with this prompt is cut off like a reasoning model out of `max_tokens`
+ * (`finish_reason: length`, partial JSON); later identical requests are answered normally.
+ */
+export const MOCK_CUTOFF_ONCE = 'MOCK_CUTOFF_ONCE'
+const cutOffPrompts = new Set<string>()
 /** Delays the answer, e.g. to observe a pending question. */
 export const MOCK_SLOW = 'MOCK_SLOW'
 export const MOCK_SLOW_MS = 1_500
@@ -31,6 +38,10 @@ function answer(request: MockChatRequest): { status: number, body: unknown, dela
   const prompt = request.messages.find(m => m.role === 'user')?.content ?? ''
   if (prompt.includes(MOCK_FAIL)) return { status: 500, body: { error: { message: 'mock failure' } } }
   if (prompt.includes(MOCK_GARBAGE)) return { status: 200, body: reply('this is not json') }
+  if (prompt.includes(MOCK_CUTOFF_ONCE) && !cutOffPrompts.has(prompt)) {
+    cutOffPrompts.add(prompt)
+    return { status: 200, body: { id: 'mock', choices: [{ index: 0, message: { role: 'assistant', content: '{"category":"spam","' }, finish_reason: 'length' }] } }
+  }
 
   switch (request.response_format?.json_schema?.name) {
     case 'deck_topic': {
@@ -58,6 +69,22 @@ function answer(request: MockChatRequest): { status: number, body: unknown, dela
             ? { category: 'administrative', reason: 'Exam organisation' }
             : { category: 'useful', reason: 'Question about the lecture' }
       return { status: 200, body: reply(JSON.stringify(result)), delayMs: question.includes(MOCK_SLOW) ? MOCK_SLOW_MS : 0 }
+    }
+    case 'question_grouping': {
+      // The first group with a question sharing a word of 5+ letters matches; the summary names that word.
+      const groups = [...prompt.matchAll(/<group id="([^"]+)">([\s\S]*?)<\/group>/g)]
+      const question = /New question:\n<question>([\s\S]*?)<\/question>/.exec(prompt)?.[1] ?? ''
+      const words = new Set(question.toLowerCase().match(/\p{L}{5,}/gu) ?? [])
+      for (const [, id, body] of groups) {
+        const count = (body!.match(/<question>/g) ?? []).length + 1
+        const shared = (body!.toLowerCase().match(/\p{L}{5,}/gu) ?? []).find(word => words.has(word))
+        if (shared) return { status: 200, body: reply(JSON.stringify({ group: id, summary: `Summary of ${count} questions about ${shared}` })) }
+      }
+      return { status: 200, body: reply(JSON.stringify({ group: 'none', summary: '' })), delayMs: question.includes(MOCK_SLOW) ? MOCK_SLOW_MS : 0 }
+    }
+    case 'question_group_summary': {
+      const count = (prompt.match(/<question>/g) ?? []).length
+      return { status: 200, body: reply(JSON.stringify({ summary: `Resummary of ${count} questions` })) }
     }
     case 'example_generation': {
       // The first source with an EXAMPLE: marker is used; the query comes from `QUERY: word` in the topic.

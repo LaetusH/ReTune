@@ -254,6 +254,16 @@
       "title": "Questions",
       "empty": "No questions yet.",
       "onSlide": "slide {n}",
+      "onSlides": "slides {list}",
+      "askedBy": "Asked by {n} student | Asked by {n} students",
+      "similar": "{n} similar question | {n} similar questions",
+      "summarised": "AI summary",
+      "summarisedHint": "Summarised by AI from the original questions. Open them to check the wording.",
+      "showOriginals": "Show the original question | Show {n} original questions",
+      "hideOriginals": "Hide original questions",
+      "originalsLabel": "Original questions",
+      "split": "Doesn't belong here",
+      "splitHint": "Move this question out of the group",
       "markAnswered": "Mark answered",
       "answered": "Answered",
       "showAll": "Show all ({n} hidden)",
@@ -329,7 +339,8 @@
     "file_too_large": "This file is too large.",
     "deck_in_use": "This deck is used by a live lecture.",
     "unknown": "Something went wrong. Please try again.",
-    "deck_used": "These slides were already shown in a lecture and can no longer be replaced. Upload the corrected PDF as a new deck."
+    "deck_used": "These slides were already shown in a lecture and can no longer be replaced. Upload the corrected PDF as a new deck.",
+    "not_grouped": "This question is no longer grouped with other questions."
   },
   "validation": {
     "invalid": "Invalid value",

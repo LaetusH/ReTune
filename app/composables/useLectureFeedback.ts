@@ -9,6 +9,8 @@ import { aggregate as aggregateFeedback, FEEDBACK_WINDOW_MS } from '#shared/util
 export function useLectureFeedback(lectureId: MaybeRefOrGetter<string>) {
   const id = computed(() => toValue(lectureId))
   const events = ref<FeedbackEvent[]>([])
+  /** Summaries of the question groups (similar questions shown as one), by group id. */
+  const groupSummaries = ref<Record<string, string | null>>({})
   const enrolled = ref<number | null>(null)
   const loaded = ref(false)
   const realtime = useRealtime()
@@ -25,6 +27,7 @@ export function useLectureFeedback(lectureId: MaybeRefOrGetter<string>) {
     try {
       const res = await $fetch<FeedbackList>(`/api/lectures/${id.value}/feedback`, { query: since ? { since } : {} })
       upsert(res.events)
+      groupSummaries.value = { ...groupSummaries.value, ...Object.fromEntries(res.groups.map(g => [g.id, g.summary])) }
       enrolled.value = res.enrolled
       loaded.value = true
     }
@@ -33,39 +36,58 @@ export function useLectureFeedback(lectureId: MaybeRefOrGetter<string>) {
     }
   }
 
+  /** The event and, for a grouped question, all questions of its group. */
+  function withGroup(event: FeedbackEvent) {
+    return event.questionGroupId ? events.value.filter(e => e.questionGroupId === event.questionGroupId) : [event]
+  }
+
+  /** Marks the question and all similar questions of its group answered (optimistic). */
   async function markAnswered(eventId: string) {
     const event = events.value.find(e => e.id === eventId)
-    if (!event || event.answeredAt) return
-    const previous = event.answeredAt
-    event.answeredAt = new Date(now.value).toISOString()
+    if (!event) return
+    const targets = withGroup(event).filter(e => !e.answeredAt)
+    if (!targets.length) return
+    const answeredAt = new Date(now.value).toISOString()
+    for (const target of targets) target.answeredAt = answeredAt
     try {
       const updated = await $fetch<FeedbackEvent>(`/api/lectures/${id.value}/questions/${eventId}`, {
         method: 'PATCH',
-        body: { answered: true },
+        body: { answered: true, wholeGroup: true },
       })
       upsert([updated])
     }
     catch (error) {
-      event.answeredAt = previous
+      for (const target of targets) target.answeredAt = null
       apiError.notify(error)
     }
   }
 
-  /** Lecturer override of the AI moderation (optimistic). */
+  /** Lecturer override of the AI moderation for the question's whole group (optimistic). */
   async function setModeration(eventId: string, moderation: QuestionCategory) {
     const event = events.value.find(e => e.id === eventId)
     if (!event || event.type !== 'question') return
-    const previous = { moderation: event.moderation, moderationReason: event.moderationReason, moderationSource: event.moderationSource }
-    Object.assign(event, { moderation, moderationReason: null, moderationSource: 'lecturer' })
+    const targets = withGroup(event)
+    const previous = targets.map(e => ({ moderation: e.moderation, moderationReason: e.moderationReason, moderationSource: e.moderationSource }))
+    for (const target of targets) Object.assign(target, { moderation, moderationReason: null, moderationSource: 'lecturer' })
     try {
       const updated = await $fetch<FeedbackEvent>(`/api/lectures/${id.value}/questions/${eventId}`, {
         method: 'PATCH',
-        body: { moderation },
+        body: { moderation, wholeGroup: true },
       })
       upsert([updated])
     }
     catch (error) {
-      Object.assign(event, previous)
+      targets.forEach((target, i) => Object.assign(target, previous[i]))
+      apiError.notify(error)
+    }
+  }
+
+  /** "Doesn't belong here": moves a question out of its group (the new groups arrive as pushes). */
+  async function splitQuestion(eventId: string) {
+    try {
+      await $fetch(`/api/lectures/${id.value}/questions/${eventId}/split`, { method: 'POST' })
+    }
+    catch (error) {
       apiError.notify(error)
     }
   }
@@ -87,6 +109,14 @@ export function useLectureFeedback(lectureId: MaybeRefOrGetter<string>) {
       if (message.type === 'question.answered') {
         const event = events.value.find(e => e.id === message.eventId)
         if (event) event.answeredAt = message.answeredAt
+      }
+      if (message.type === 'questionGroup.updated') {
+        groupSummaries.value = { ...groupSummaries.value, [message.group.id]: message.group.summary }
+        const members = new Set(message.eventIds)
+        for (const event of events.value) {
+          if (members.has(event.id)) event.questionGroupId = message.group.id
+          else if (event.questionGroupId === message.group.id) event.questionGroupId = null
+        }
       }
       if (message.type === 'example.updated') {
         const event = events.value.find(e => e.id === message.eventId)
@@ -116,5 +146,5 @@ export function useLectureFeedback(lectureId: MaybeRefOrGetter<string>) {
   /** "Need an example" requests that got an AI example or were passed on to the lecturer. */
   const examples = computed(() => events.value.filter(e => e.type === 'need_example' && e.example && e.example.status !== 'pending'))
 
-  return { events, enrolled, loaded, aggregate, questions, examples, now, markAnswered, setModeration, reload: () => load() }
+  return { events, groupSummaries, enrolled, loaded, aggregate, questions, examples, now, markAnswered, setModeration, splitQuestion, reload: () => load() }
 }

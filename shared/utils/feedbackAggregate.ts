@@ -17,14 +17,14 @@ export interface FeedbackAggregate {
    */
   balance: number
   /**
-   * Unanswered questions the lecturer sees by default (not windowed; filtered ones excluded), plus
-   * unanswered example requests passed on to the lecturer.
+   * Unanswered questions the lecturer sees by default (not windowed; filtered ones excluded; similar
+   * questions of one group count once), plus unanswered example requests passed on to the lecturer.
    */
   openQuestions: number
 }
 
 type AggregatableEvent = Pick<FeedbackEvent, 'userId' | 'type' | 'createdAt' | 'answeredAt'>
-  & Partial<Pick<FeedbackEvent, 'moderation' | 'example'>>
+  & Partial<Pick<FeedbackEvent, 'moderation' | 'example' | 'questionGroupId'>>
 
 /**
  * Aggregates feedback relative to `now` (server-aligned ms). An event counts if
@@ -39,10 +39,14 @@ export function aggregate(
   const perSignal = Object.fromEntries(FEEDBACK_SIGNALS.map(s => [s, new Set<string>()])) as Record<FeedbackSignal, Set<string>>
   const active = new Set<string>()
   let openQuestions = 0
+  const openGroups = new Set<string>()
 
   for (const event of events) {
     if (event.type === 'question' && !event.answeredAt
-      && isQuestionVisible({ moderation: event.moderation ?? null, createdAt: event.createdAt }, now)) openQuestions++
+      && isQuestionVisible({ moderation: event.moderation ?? null, createdAt: event.createdAt }, now)) {
+      if (!event.questionGroupId) openQuestions++
+      else openGroups.add(event.questionGroupId)
+    }
     if (event.type === 'need_example' && event.example?.status === 'escalated' && !event.answeredAt) openQuestions++
     const age = now - Date.parse(event.createdAt)
     if (!(age < windowMs)) continue
@@ -57,6 +61,6 @@ export function aggregate(
     activeStudents: active.size,
     enrolled,
     balance: pace ? (counts.too_fast - counts.too_slow) / pace : 0,
-    openQuestions,
+    openQuestions: openQuestions + openGroups.size,
   }
 }

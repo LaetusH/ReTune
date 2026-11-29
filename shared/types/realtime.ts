@@ -8,7 +8,7 @@ export const topics = {
   course: (courseId: string) => `course:${courseId}` as const,
   /** Course owner only. Carries `deck.updated` (e.g. proofreading finished), `ignoredTerms.changed`. */
   courseDecks: (courseId: string) => `course:${courseId}:decks` as const,
-  /** Course owner only. Carries `feedback.created`, `question.answered`, `question.moderated`, `example.updated`. */
+  /** Course owner only. Carries `feedback.created`, `question.answered`, `question.moderated`, `questionGroup.updated`, `example.updated`. */
   lectureFeedback: (lectureId: string) => `lecture:${lectureId}:feedback` as const,
   /** Owner and enrolled. Carries `slide.changed`, `deck.changed`, `lecture.ended`. */
   lectureSlides: (lectureId: string) => `lecture:${lectureId}:slides` as const,
@@ -84,6 +84,7 @@ const feedbackEventSchema = z.object({
   moderationReason: z.string().nullable(),
   moderationSource: z.enum(MODERATION_SOURCES).nullable(),
   example: feedbackExampleSchema.nullable(),
+  questionGroupId: z.string().nullable(),
   createdAt: z.string(),
 })
 
@@ -99,6 +100,13 @@ export const realtimeMessageSchema = z.discriminatedUnion('type', [
     moderation: z.enum(QUESTION_MODERATIONS),
     moderationReason: z.string().nullable(),
     moderationSource: z.enum(MODERATION_SOURCES),
+  }),
+  /** The group's summary and its complete member list: questions not in `eventIds` have left it. */
+  z.object({
+    type: z.literal('questionGroup.updated'),
+    lectureId: z.string(),
+    group: z.object({ id: z.string(), summary: z.string().nullable() }),
+    eventIds: z.array(z.string()),
   }),
   z.object({ type: z.literal('example.updated'), lectureId: z.string(), eventId: z.string(), example: feedbackExampleSchema }),
   z.object({ type: z.literal('slide.changed'), lectureId: z.string(), index: z.number().int() }),

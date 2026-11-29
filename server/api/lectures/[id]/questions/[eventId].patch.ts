@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { questionParamsSchema, updateQuestionSchema } from '#shared/schemas/feedback'
 import type { FeedbackEvent } from '#shared/types/domain'
 import { topics } from '#shared/types/realtime'
@@ -6,6 +6,8 @@ import { topics } from '#shared/types/realtime'
 /**
  * Lecturer: `{ answered: true }` and/or `{ moderation }` (overrides the AI) for questions;
  * `{ answered: true }` also for example requests passed on to the lecturer (escalated need_example).
+ * `wholeGroup: true` applies the change to every question of the question's group (similar questions);
+ * without it, a moderation change takes the question out of its group.
  */
 export default defineEventHandler(async (event): Promise<FeedbackEvent> => {
   const { id, eventId } = await getValidatedRouterParams(event, validateWith(questionParamsSchema))
@@ -20,21 +22,40 @@ export default defineEventHandler(async (event): Promise<FeedbackEvent> => {
   if (row.type === 'need_example' && (row.exampleStatus !== 'escalated' || input.moderation)) {
     throw apiError(404, 'not_found', 'Question not found')
   }
+  const targets = input.wholeGroup && row.questionGroupId
+    ? await db.select().from(feedbackEvents).where(and(
+        eq(feedbackEvents.lectureId, lecture.id),
+        eq(feedbackEvents.type, 'question'),
+        eq(feedbackEvents.questionGroupId, row.questionGroupId),
+      ))
+    : [row]
   const topic = topics.lectureFeedback(lecture.id)
   let updated = row
 
-  if (input.answered && !row.answeredAt) {
+  if (input.answered) {
     const answeredAt = new Date()
-    await db.update(feedbackEvents).set({ answeredAt }).where(match)
-    updated = { ...updated, answeredAt }
-    publish(topic, { type: 'question.answered', lectureId: lecture.id, eventId, answeredAt: answeredAt.toISOString() })
+    for (const target of targets.filter(t => !t.answeredAt)) {
+      const [result] = await db.update(feedbackEvents).set({ answeredAt })
+        .where(and(eq(feedbackEvents.id, target.id), isNull(feedbackEvents.answeredAt)))
+      if (!result.affectedRows) continue
+      if (target.id === row.id) updated = { ...updated, answeredAt }
+      publish(topic, { type: 'question.answered', lectureId: lecture.id, eventId: target.id, answeredAt: answeredAt.toISOString() })
+    }
   }
 
-  if (input.moderation && (row.moderation !== input.moderation || row.moderationSource !== 'lecturer')) {
+  if (input.moderation) {
     const moderation = { moderation: input.moderation, moderationReason: null, moderationSource: 'lecturer' as const }
-    await db.update(feedbackEvents).set(moderation).where(match)
-    updated = { ...updated, ...moderation }
-    publish(topic, { type: 'question.moderated', lectureId: lecture.id, eventId, ...moderation })
+    const changed = targets.filter(t => t.moderation !== input.moderation || t.moderationSource !== 'lecturer')
+    if (changed.length) {
+      await db.update(feedbackEvents).set(moderation).where(inArray(feedbackEvents.id, changed.map(t => t.id)))
+      if (changed.some(t => t.id === row.id)) updated = { ...updated, ...moderation }
+      for (const target of changed) publish(topic, { type: 'question.moderated', lectureId: lecture.id, eventId: target.id, ...moderation })
+      // A question moved on its own leaves its group; ungrouped ones moved out of spam get one.
+      const leaveGroup = !input.wholeGroup && changed.some(t => t.moderation !== input.moderation)
+      event.waitUntil(regroupAfterModeration(lecture.id, changed.map(t => t.id), { leaveGroup }).catch((error) => {
+        console.error(`[question groups] ${(error as Error).message}`)
+      }))
+    }
   }
 
   return toFeedbackEvent(updated)

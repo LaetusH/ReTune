@@ -16,10 +16,11 @@ export default defineEventHandler(async (event): Promise<FeedbackList> => {
     ? and(eq(feedbackEvents.lectureId, lecture.id), gte(feedbackEvents.createdAt, new Date(since)))
     : eq(feedbackEvents.lectureId, lecture.id)
 
-  const [rows, [enrolled]] = await Promise.all([
+  const [rows, [enrolled], groups] = await Promise.all([
     db.select().from(feedbackEvents).where(where).orderBy(asc(feedbackEvents.createdAt), asc(feedbackEvents.id)),
     db.select({ value: count() }).from(enrollments).where(eq(enrollments.courseId, lecture.courseId)),
+    listQuestionGroups(lecture.id),
   ])
 
-  return { events: rows.map(toFeedbackEvent), enrolled: enrolled?.value ?? 0, serverTime: Date.now() }
+  return { events: rows.map(toFeedbackEvent), groups, enrolled: enrolled?.value ?? 0, serverTime: Date.now() }
 })

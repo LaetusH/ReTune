@@ -203,7 +203,16 @@ export interface FeedbackEvent {
   moderationSource: ModerationSource | null
   /** `need_example` only; null for other types (and when no example was attempted). */
   example: FeedbackExample | null
+  /** Questions only: the group of similar questions (null while pending, and for spam). */
+  questionGroupId: string | null
   createdAt: string
+}
+
+/** Similar questions of a lecture, shown to the lecturer as one question. */
+export interface QuestionGroup {
+  id: string
+  /** AI summary of its questions; null: the first question's text stands for the group. */
+  summary: string | null
 }
 
 /** Response of `GET /api/lectures/:id/examples/:eventId` (the requesting student only). */
@@ -222,6 +231,8 @@ export interface FeedbackCreated {
 /** Response of `GET /api/lectures/:id/feedback`. */
 export interface FeedbackList {
   events: FeedbackEvent[]
+  /** All question groups of the lecture. */
+  groups: QuestionGroup[]
   enrolled: number
   serverTime: number
 }
