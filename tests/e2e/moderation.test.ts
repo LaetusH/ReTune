@@ -72,7 +72,7 @@ describe('question moderation', async () => {
     expect(prompt).toContain('Slides: Week 2')
     expect(prompt).toContain('Slide topic: Slides about')
     expect(prompt).toContain('Ray tracing basics')
-    expect(prompt).toContain('Sent on slide 2 of 3')
+    expect(prompt).toContain('About slide 2 of 3')
     expect(prompt).toContain('<question>Why do we need shadow rays?</question>')
   })
 

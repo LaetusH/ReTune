@@ -95,7 +95,7 @@ Notes on versions:
 - Nuxt 4 `useFetch` data is shallow: pass `deep: true` when pushes mutate nested fields.
 
 ### Feedback
-- `POST /api/lectures/:id/feedback` (enrolled student, lecture live; `slideIndex` stamped from `lecture.currentSlide`), `GET /api/lectures/:id/feedback?since=` (owner; `{ events, enrolled, serverTime }`), `PATCH /api/lectures/:id/questions/:eventId` `{ answered?: true, moderation?: category }`.
+- `POST /api/lectures/:id/feedback` (enrolled student, lecture live; `slideIndex` stamped from `lecture.currentSlide`, or for `question`/`need_example` an optional `slideIndex` ≤ the current slide that the student picked in `FeedbackSlidePicker` (earlier slides with preview; later ones → 400 `validation`); moderation, grouping and the example lookup then use that slide), `GET /api/lectures/:id/feedback?since=` (owner; `{ events, enrolled, serverTime }`), `PATCH /api/lectures/:id/questions/:eventId` `{ answered?: true, moderation?: category }`.
 - Cooldowns (`server/utils/feedback.ts`, built on `createRateLimiter`): 1 per signal type per student/lecture per 20 s, 3 questions per minute → `429 rate_limited` with `retryAfter`.
 - `aggregate(events, now, windowMs = 120 000, enrolled)` in `shared/utils/feedbackAggregate.ts` (pure, unit-tested): distinct students per signal, active students, pace balance, open questions.
 - Client: `useFeedbackSender` (student: send + cooldown countdowns), `useLectureFeedback` (lecturer: load, live pushes, re-sync, aggregate on the server clock). Components in `components/feedback/` are prop-driven: `FeedbackButtons`, `FeedbackQuestionForm`, `FeedbackMeter`, `FeedbackQuestionList`, `FeedbackPanel`. Icons/colours per type: `app/utils/feedbackUi.ts`.

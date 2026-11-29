@@ -45,7 +45,7 @@ describe('buildQuestionModerationPrompt', () => {
     expect(prompt).toContain('Slides: Week 3')
     expect(prompt).toContain('Slide topic: Balanced search trees.')
     expect(prompt).toContain('Key topics: AVL, rotations')
-    expect(prompt).toContain('Sent on slide 5 of 20')
+    expect(prompt).toContain('About slide 5 of 20')
     expect(prompt.endsWith('<question>Why rotate?</question>')).toBe(true)
   })
 

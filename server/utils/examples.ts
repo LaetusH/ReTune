@@ -48,7 +48,7 @@ const SEARCH_QUERY_MAX = 60
 /* ---------- Prompts and reply schemas ---------- */
 
 export const EXAMPLE_GENERATION_SYSTEM_PROMPT = `You help a student in a live university lecture who pressed "Need an example".
-You get the topic (what the slide currently shown is about) and numbered sources: lecture slides, web pages or encyclopedia articles.
+You get the topic (what the slide the student refers to is about) and numbered sources: lecture slides, web pages or encyclopedia articles.
 Write ONE concise, concrete example (2-5 sentences, at most 600 characters) that illustrates the topic, based on exactly one source.
 Prefer an example that already appears in a source (a worked example, a sample case, a sample persona, a concrete scenario). You may also build a small concrete example, but only from facts stated in that one source.
 Use only information stated in that source or directly derivable from it. Do not add facts, numbers, names or claims the source does not support.
@@ -271,7 +271,7 @@ export function nearbySlides(pages: string[], index: number, boilerplate: Set<st
 
 function describeSource(source: RetrievedSource) {
   switch (source.kind) {
-    case 'current_slide': return `Slide currently shown: "${source.title}", slide ${source.slide}`
+    case 'current_slide': return `Slide the student refers to: "${source.title}", slide ${source.slide}`
     case 'current_deck': return `Nearby slide of the same lecture: "${source.title}", slide ${source.slide}`
     case 'course_deck': return `Course slides: "${source.title}", slide ${source.slide}`
     case 'link': return `Web page linked in the course slides: "${source.title}"`
@@ -288,7 +288,7 @@ function contextLines(context: ExampleContext) {
   if (context.lectureTitle) lines.push(`Lecture: ${context.lectureTitle}`)
   if (context.deck) {
     lines.push(`Slides: ${context.deck.title}`)
-    if (context.slideIndex !== null) lines.push(`Shown: slide ${context.slideIndex + 1} of ${context.deck.pageCount}`)
+    if (context.slideIndex !== null) lines.push(`About: slide ${context.slideIndex + 1} of ${context.deck.pageCount}`)
   }
   return lines.map(stripPromptTags)
 }

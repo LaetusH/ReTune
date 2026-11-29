@@ -1,4 +1,5 @@
-import type { FeedbackCreated, FeedbackSignal } from '#shared/types/domain'
+import type { FeedbackCreated, FeedbackSignal, FeedbackType } from '#shared/types/domain'
+import { canReferenceSlide } from '#shared/schemas/feedback'
 import { FEEDBACK_SIGNALS } from '#shared/types/domain'
 
 /**
@@ -17,6 +18,10 @@ export function useFeedbackSender(lectureId: MaybeRefOrGetter<string>) {
   const sending = computed(() => [...pending])
   /** Set when the server answers `not_live`. */
   const ended = ref(false)
+
+  function slideBody(type: FeedbackType, slideIndex?: number | null) {
+    return slideIndex !== undefined && slideIndex !== null && canReferenceSlide(type) ? { slideIndex } : {}
+  }
 
   let timer: ReturnType<typeof setInterval> | null = null
   if (import.meta.client) {
@@ -49,12 +54,15 @@ export function useFeedbackSender(lectureId: MaybeRefOrGetter<string>) {
     apiError.notify(error)
   }
 
-  /** Resolves with the created event, or null if nothing was sent. */
-  async function send(type: FeedbackSignal): Promise<FeedbackCreated | null> {
+  /**
+   * Resolves with the created event, or null if nothing was sent. `slideIndex`: an earlier slide
+   * "Need an example" refers to (ignored by the server for the other signals); default the current one.
+   */
+  async function send(type: FeedbackSignal, slideIndex?: number | null): Promise<FeedbackCreated | null> {
     if (cooldowns.value[type] > 0 || pending.has(type)) return null
     pending.add(type)
     try {
-      const res = await $fetch<FeedbackCreated>(`/api/lectures/${toValue(lectureId)}/feedback`, { method: 'POST', body: { type } })
+      const res = await $fetch<FeedbackCreated>(`/api/lectures/${toValue(lectureId)}/feedback`, { method: 'POST', body: { type, ...slideBody(type, slideIndex) } })
       until[type] = Date.now() + res.cooldown * 1000
       toast.add({ title: t('feedback.sent', { type: t(`feedback.types.${type}`) }), color: 'success', icon: 'i-lucide-check', duration: 2000 })
       return res
@@ -68,10 +76,11 @@ export function useFeedbackSender(lectureId: MaybeRefOrGetter<string>) {
     }
   }
 
-  async function ask(text: string) {
+  /** `slideIndex`: an earlier slide the question is about; default the current one. */
+  async function ask(text: string, slideIndex?: number | null) {
     pending.add('question')
     try {
-      await $fetch<FeedbackCreated>(`/api/lectures/${toValue(lectureId)}/feedback`, { method: 'POST', body: { type: 'question', text } })
+      await $fetch<FeedbackCreated>(`/api/lectures/${toValue(lectureId)}/feedback`, { method: 'POST', body: { type: 'question', text, ...slideBody('question', slideIndex) } })
       toast.add({ title: t('feedback.questionSent'), color: 'success', icon: 'i-lucide-check', duration: 2000 })
       return true
     }

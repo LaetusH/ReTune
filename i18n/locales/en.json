@@ -243,6 +243,14 @@
       "help": "{count} / {max}",
       "submit": "Send question"
     },
+    "slidePicker": {
+      "label": "About",
+      "current": "Current slide ({n})",
+      "earlierSlide": "Slide {n}",
+      "earlier": "Earlier slide",
+      "later": "Later slide",
+      "backToCurrent": "Back to the current slide"
+    },
     "meter": {
       "pace": "Pace",
       "window": "Last 2 minutes",

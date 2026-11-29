@@ -56,7 +56,7 @@ export function buildQuestionModerationPrompt(context: ModerationContext) {
     lines.push(`Slides: ${context.deck.title}`)
     if (context.deck.topicSummary) lines.push(`Slide topic: ${context.deck.topicSummary}`)
     if (context.deck.topicKeywords.length) lines.push(`Key topics: ${context.deck.topicKeywords.join(', ')}`)
-    if (context.slideIndex !== null) lines.push(`Sent on slide ${context.slideIndex + 1} of ${context.deck.pageCount}`)
+    if (context.slideIndex !== null) lines.push(`About slide ${context.slideIndex + 1} of ${context.deck.pageCount}`)
   }
   // Keep the student's text from closing the tag early.
   const question = context.question.replace(/<\/?question>/gi, '')

@@ -4,6 +4,8 @@ import { resetDb } from '../setup/database'
 import { client, createSession, login, uniqueName } from '../fixtures/users'
 import type { WsClient } from '../fixtures/ws'
 import { wsClient } from '../fixtures/ws'
+import { upload } from '../fixtures/decks'
+import { makePdf } from '../fixtures/makePdf'
 
 async function liveLecture() {
   const ownerCookie = await createSession(uniqueName('own'), 'lecturer')
@@ -25,6 +27,27 @@ describe('feedback', async () => {
     expect(res.status).toBe(201)
     expect(res.body.cooldown).toBe(20)
     expect(res.body.event).toMatchObject({ type: 'too_fast', slideIndex: 0, text: null, answeredAt: null })
+  })
+
+  it('a question or "Need an example" can refer to a slide shown earlier, not to a later one', async () => {
+    const { owner, student, course, lecture } = await liveLecture()
+    const deck = (await upload(owner, course.id, await makePdf(5))).body
+    await owner.patch(`/api/lectures/${lecture.id}`, { deckId: deck.id })
+    await owner.put(`/api/lectures/${lecture.id}/slide`, { index: 3 })
+    const url = `/api/lectures/${lecture.id}/feedback`
+
+    const q = await student.post(url, { type: 'question', text: 'Back there?', slideIndex: 1 })
+    expect(q.status).toBe(201)
+    expect(q.body.event).toMatchObject({ type: 'question', slideIndex: 1 })
+    // The current slide itself is fine too; a slide not shown yet is not.
+    expect((await student.post(url, { type: 'question', text: 'Here?', slideIndex: 3 })).body.event.slideIndex).toBe(3)
+    const later = await student.post(url, { type: 'need_example', slideIndex: 4 })
+    expect(later.status).toBe(400)
+    expect(later.body.data.issues).toEqual([{ path: 'slideIndex', key: 'validation.slide.index' }])
+    // Rejected before the cooldown: the request can be sent again right away.
+    expect((await student.post(url, { type: 'need_example', slideIndex: 0 })).body.event.slideIndex).toBe(0)
+    // Pace signals ignore it and keep the current slide.
+    expect((await student.post(url, { type: 'too_fast', slideIndex: 0 })).body.event.slideIndex).toBe(3)
   })
 
   it('enforces a 20 s cooldown per signal type', async () => {

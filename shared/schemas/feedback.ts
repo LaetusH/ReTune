@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { FeedbackType } from '../types/domain'
 import { FEEDBACK_TYPES, QUESTION_CATEGORIES } from '../types/domain'
 import { idSchema } from './common'
 
@@ -9,18 +10,44 @@ export const questionTextSchema = z.string({ error: 'validation.question.require
   .min(1, { error: 'validation.question.required' })
   .max(QUESTION_MAX, { error: 'validation.question.tooLong' })
 
-/** `text` is required for questions and dropped for the three signals. */
+/** Types that can refer to an earlier slide than the one currently shown. */
+export const SLIDE_REFERENCE_TYPES = ['question', 'need_example'] as const satisfies readonly FeedbackType[]
+
+export function canReferenceSlide(type: FeedbackType) {
+  return (SLIDE_REFERENCE_TYPES as readonly FeedbackType[]).includes(type)
+}
+
+const slideReferenceSchema = z.number({ error: 'validation.slide.index' })
+  .int({ error: 'validation.slide.index' })
+  .min(0, { error: 'validation.slide.index' })
+
+/**
+ * `text` is required for questions and dropped for the three signals. `slideIndex` (optional, questions
+ * and "Need an example" only): the slide the student means, if not the current one; the server checks
+ * that it was already shown (≤ the current slide).
+ */
 export const createFeedbackSchema = z.object({
   type: z.enum(FEEDBACK_TYPES, { error: 'validation.feedback.type' }),
   text: z.unknown().optional(),
+  slideIndex: z.unknown().optional(),
 }).transform((value, ctx) => {
-  if (value.type !== 'question') return { type: value.type, text: null }
+  let slideIndex: number | undefined
+  if (canReferenceSlide(value.type) && value.slideIndex !== undefined && value.slideIndex !== null) {
+    const parsed = slideReferenceSchema.safeParse(value.slideIndex)
+    if (!parsed.success) {
+      ctx.addIssue({ code: 'custom', message: 'validation.slide.index', path: ['slideIndex'] })
+      return z.NEVER
+    }
+    slideIndex = parsed.data
+  }
+  const extra = slideIndex === undefined ? {} : { slideIndex }
+  if (value.type !== 'question') return { type: value.type, text: null, ...extra }
   const text = questionTextSchema.safeParse(value.text)
   if (!text.success) {
     for (const issue of text.error.issues) ctx.addIssue({ code: 'custom', message: issue.message, path: ['text'] })
     return z.NEVER
   }
-  return { type: value.type, text: text.data }
+  return { type: value.type, text: text.data, ...extra }
 })
 
 export const questionFormSchema = z.object({ text: questionTextSchema })

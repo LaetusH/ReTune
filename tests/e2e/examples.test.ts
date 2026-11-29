@@ -63,6 +63,16 @@ describe('need an example', async () => {
 
   const schemaNames = async () => (await mockRequests(aiMock)).map(r => r.response_format?.json_schema?.name)
 
+  it('an example for an earlier slide the student picked, not the current one', async () => {
+    const texts = ['Binary search EXAMPLE: guessing 37 in 1 to 100 takes 7 halvings', 'Trees', 'Heaps', 'Graphs', 'Tries']
+    const { student, lecture, ws } = await presenting(texts, 4)
+    const res = await student.post(`/api/lectures/${lecture.id}/feedback`, { type: 'need_example', slideIndex: 0 })
+    expect(res.status).toBe(201)
+    expect(await ws.waitFor('feedback.created')).toMatchObject({ event: { type: 'need_example', slideIndex: 0 } })
+    const example = await settled(student, lecture.id, res.body.event.id)
+    expect(example).toMatchObject({ status: 'ready', source: { kind: 'current_slide', title: 'Week 2', slide: 1 } })
+  })
+
   it('tier 1: an example from the current slide, reviewed against its text, cited with deck and slide', async () => {
     const { owner, student, lecture, ws } = await presenting(['Intro', 'Binary search EXAMPLE: guessing 37 in 1 to 100 takes 7 halvings'], 1)
     const event = await needExample(student, lecture.id)

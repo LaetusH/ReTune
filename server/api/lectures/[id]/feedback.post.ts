@@ -9,6 +9,10 @@ export default defineEventHandler(async (event): Promise<FeedbackCreated> => {
   const { user, lecture } = await requireLectureAccess(event, id, 'student')
   const input = await readValidatedBody(event, validateWith(createFeedbackSchema))
   if (lecture.status !== 'live') throw apiError(409, 'not_live', 'The lecture is not live')
+  // A student may refer to the current slide or one shown before it, never to one still to come.
+  if (input.slideIndex !== undefined && input.slideIndex > lecture.currentSlide) {
+    throw apiError(400, 'validation', 'The slide has not been shown yet', { issues: [{ path: 'slideIndex', key: 'validation.slide.index' }] })
+  }
 
   const limit = input.type === 'question'
     ? questionLimiter.consume(`${user.id}:${lecture.id}`)
@@ -29,8 +33,8 @@ export default defineEventHandler(async (event): Promise<FeedbackCreated> => {
     userId: user.id,
     type: input.type,
     text: input.text,
-    // The server is the source of truth for the current slide.
-    slideIndex: lecture.currentSlide,
+    // The server is the source of truth for the current slide; a student may name an earlier one.
+    slideIndex: input.slideIndex ?? lecture.currentSlide,
     // Questions start pending and are classified in the background; without AI they count as useful.
     ...(isQuestion
       ? moderate

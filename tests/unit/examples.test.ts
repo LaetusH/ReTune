@@ -334,7 +334,7 @@ describe('runExamplePipeline', () => {
     const outcome = await runExamplePipeline({ ...context(deck, 1), deck: { id: 'd1', title: 'VL5', pageCount: deck.length, topicSummary: null, topicKeywords: [] } }, d)
     expect(outcome).toMatchObject({ status: 'ready', source: { kind: 'current_deck', title: 'VL5', slide: 4, url: null } })
     // S1 is the current slide, then the following slides with text (slide 3 is only the header).
-    expect(prompts.generate[0]).toContain('<source id="S1">\nOrigin: Slide currently shown: "VL5", slide 2')
+    expect(prompts.generate[0]).toContain('<source id="S1">\nOrigin: Slide the student refers to: "VL5", slide 2')
     expect(prompts.generate[0]).toContain('<source id="S2">\nOrigin: Nearby slide of the same lecture: "VL5", slide 4')
     expect(prompts.generate[0]).not.toContain('slide 3\n')
     // The reviewer checks against slide 4's text.
@@ -345,7 +345,7 @@ describe('runExamplePipeline', () => {
     const { deps: d, prompts } = deps({ generations: [reply({ sourceId: 'S1', example: 'Max Schmitt, 22, nutzt die Altstadtkino-App regelmäßig.' })], reviews: [approve] })
     const outcome = await runExamplePipeline({ ...context(deck, 2), deck: { id: 'd1', title: 'VL5', pageCount: deck.length, topicSummary: null, topicKeywords: [] } }, d)
     expect(outcome).toMatchObject({ status: 'ready', source: { kind: 'current_deck', slide: 4 } })
-    expect(prompts.generate[0]).not.toContain('Slide currently shown')
+    expect(prompts.generate[0]).not.toContain('Slide the student refers to')
   })
 
   it('without a deck or topic there is nothing to ground an example in', async () => {

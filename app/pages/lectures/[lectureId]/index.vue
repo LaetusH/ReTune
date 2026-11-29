@@ -19,10 +19,29 @@ const isLive = computed(() => lecture.value?.status === 'live' && !sender.ended.
 const questionForm = useTemplateRef<{ focus: () => void }>('questionForm')
 const example = useExampleRequest(lectureId)
 
+/** The slide a question / "Need an example" refers to: null = the current one, or an earlier one. */
+const referencedSlide = ref<number | null>(null)
+const deck = computed(() => lecture.value?.deck ?? null)
+// Only loaded once an earlier slide is picked, for its preview.
+const { doc } = usePdfDocument(() => (deck.value && referencedSlide.value !== null ? deckFileUrl(deck.value) : null))
+// A new deck starts at slide 0 again: an earlier slide of the old one means nothing there.
+watch(() => deck.value?.id, () => {
+  referencedSlide.value = null
+})
+
 async function onSend(type: FeedbackSignal) {
-  const created = await sender.send(type)
+  const created = await sender.send(type, type === 'need_example' ? referencedSlide.value : null)
   // "Need an example" starts a lookup (or goes to the lecturer): show its progress and result.
-  if (created && type === 'need_example') example.track(created.event)
+  if (created && type === 'need_example') {
+    referencedSlide.value = null
+    example.track(created.event)
+  }
+}
+
+async function onAsk(text: string) {
+  const sent = await sender.ask(text, referencedSlide.value)
+  if (sent) referencedSlide.value = null
+  return sent
 }
 </script>
 
@@ -75,6 +94,13 @@ async function onSend(type: FeedbackSignal) {
       </UCard>
 
       <template v-else>
+        <UCard v-if="deck && lecture.currentSlide > 0">
+          <FeedbackSlidePicker
+            v-model="referencedSlide"
+            :current-slide="lecture.currentSlide"
+            :doc="doc"
+          />
+        </UCard>
         <FeedbackButtons
           :cooldowns="sender.cooldowns.value"
           :sending="sender.sending.value"
@@ -89,7 +115,7 @@ async function onSend(type: FeedbackSignal) {
         <UCard>
           <FeedbackQuestionForm
             ref="questionForm"
-            :send="sender.ask"
+            :send="onAsk"
           />
         </UCard>
       </template>
