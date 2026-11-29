@@ -12,7 +12,11 @@ const { loggedIn, user, clear } = useUserSession()
 const { data: me, refresh: refreshMe } = useFetch<Me>('/api/me', {
   key: 'me',
   immediate: loggedIn.value,
-  watch: [loggedIn],
+  watch: false,
+})
+// Load it again after logging in; after logging out the request would only fail with a 401.
+watch(loggedIn, (value) => {
+  if (value) refreshMe()
 })
 const hasPin = computed(() => me.value?.hasPin ?? false)
 
