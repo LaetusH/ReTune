@@ -114,6 +114,18 @@ describe('slides', async () => {
     expect((await owner.put(`/api/lectures/${lecture.id}/slide`, { index: 'x' })).status).toBe(400)
   })
 
+  it('an ended lecture cannot switch decks, so it never marks a deck as used', async () => {
+    const { owner, course, lecture } = await presenting(4)
+    await owner.post(`/api/lectures/${lecture.id}/end`)
+    const other = (await upload(owner, course.id, await makePdf(3))).body
+    const res = await owner.patch(`/api/lectures/${lecture.id}`, { deckId: other.id })
+    expect(res.status).toBe(409)
+    expect(res.body.data.code).toBe('not_live')
+    const decks = (await owner.get(`/api/courses/${course.id}/decks`)).body
+    expect(decks.find((d: { id: string }) => d.id === other.id)).toMatchObject({ used: false })
+    expect((await replaceFile(owner, other.id, await makePdf(2))).status).toBe(200)
+  })
+
   it('only the owner can change slides', async () => {
     const { student, lecture } = await presenting()
     expect((await student.put(`/api/lectures/${lecture.id}/slide`, { index: 1 })).status).toBe(403)

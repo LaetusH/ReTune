@@ -8,6 +8,8 @@ export default defineEventHandler(async (event): Promise<LectureState> => {
   const { id } = await getValidatedRouterParams(event, validateWith(idParamsSchema))
   const { lecture, course } = await requireLectureAccess(event, id, 'owner')
   const { deckId } = await readValidatedBody(event, validateWith(updateLectureSchema))
+  // Showing a deck marks it used for good (no corrected version any more): only in a live lecture.
+  if (lecture.status !== 'live') throw apiError(409, 'not_live', 'The lecture is not live')
   const deck = deckId ? await requireDeckOfCourse(deckId, course.id) : null
 
   const index = await switchLectureDeck(lecture, deck)
