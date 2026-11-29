@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { describe, expect, it, vi } from 'vitest'
+import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import IndexPage from '~/pages/index.vue'
 
 describe('greeting page', () => {
@@ -27,6 +27,22 @@ describe('greeting page', () => {
     const toggle = wrapper.findAll('button').find(b => b.text().includes('I have a PIN'))!
     await toggle.trigger('click')
     expect(wrapper.find('input[type="password"]').exists()).toBe(true)
+  })
+
+  it('submits when an incomplete PIN was typed and the PIN field closed again (the PIN is not sent)', async () => {
+    let calls = 0
+    registerEndpoint('/api/auth/enter', { method: 'POST', handler: () => {
+      calls++
+      return { id: '01ARZ3NDEKTSV4RRFFQ69G5FAV', name: 'Ada', role: 'student' }
+    } })
+    const wrapper = await mountSuspended(IndexPage)
+    await wrapper.find('input[autocomplete="nickname"]').setValue('Ada')
+    const toggle = () => wrapper.findAll('button').find(b => b.text().includes('I have a PIN'))!.trigger('click')
+    await toggle()
+    await wrapper.find('input[type="password"]').setValue('12')
+    await toggle()
+    await wrapper.find('form').trigger('submit')
+    await vi.waitFor(() => expect(calls).toBe(1))
   })
 })
 

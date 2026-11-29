@@ -11,10 +11,12 @@ useHead({ title: () => t('greeting.title') })
 const route = useRoute()
 const { fetch: refreshSession } = useUserSession()
 const apiError = useApiError()
-const validate = useFormValidation(enterSchema)
+const validateInput = useFormValidation(enterSchema)
 
 const state = reactive<EnterInput>({ name: '', role: 'student', pin: '' })
 const showPin = ref(false)
+// A PIN typed into the collapsed field is not sent, so it must not block the form either.
+const validate = (input: EnterInput) => validateInput({ ...input, pin: showPin.value ? input.pin : undefined })
 const submitting = ref(false)
 const formError = ref<string | null>(null)
 /**
